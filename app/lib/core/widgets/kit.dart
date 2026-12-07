@@ -480,10 +480,16 @@ class _AmountInputState extends State<AmountInput> {
                               onSubmitted: widget.onSubmitted,
                               style: big.copyWith(color: p.heading),
                               cursorColor: p.primaryDeep,
-                              decoration: InputDecoration.collapsed(
+                              // Every border spelled out: left null, the theme's
+                              // green focusedBorder fills in.
+                              decoration: InputDecoration(
+                                isCollapsed: true,
                                 hintText: '0',
                                 hintStyle: big.copyWith(color: p.muted.withValues(alpha: 0.5)),
                                 filled: false,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
                               ),
                             ),
                           ),
@@ -803,7 +809,14 @@ class _CodeInputState extends State<CodeInput> {
                     TextInputFormatter.withFunction((_, v) => v.copyWith(text: v.text.toUpperCase())),
                   ],
                   onChanged: _changed,
-                  decoration: InputDecoration(labelText: widget.label, counterText: '', border: InputBorder.none, filled: false),
+                  decoration: InputDecoration(
+                    labelText: widget.label,
+                    counterText: '',
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
                 ),
               ),
             ),
