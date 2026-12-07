@@ -196,6 +196,13 @@ class ApiRepository implements PairnestRepository {
   Future<String> newRecoveryKey() => _call(() async => (await _dio.post('auth/recovery-key')).data['recovery_key'] as String);
 
   @override
+  Future<void> deleteAccount(String recoveryKey) async {
+    await _call(() => _dio.delete('me', data: {'recovery_key': recoveryKey.trim()}));
+    _token = null;
+    await _persistToken(null);
+  }
+
+  @override
   Future<void> logout() async {
     try {
       await _dio.post('auth/logout');

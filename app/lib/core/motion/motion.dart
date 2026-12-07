@@ -177,18 +177,16 @@ class AnimatedSwap extends StatelessWidget {
       duration: Motion.durationOf(context, duration),
       switchInCurve: Motion.curve,
       switchOutCurve: Curves.easeInCubic,
-      layoutBuilder: (current, previous) => Stack(
-        alignment: alignment,
-        children: [...previous, ?current],
-      ),
+      layoutBuilder: (current, previous) => Stack(alignment: alignment, children: [...previous, ?current]),
       transitionBuilder: (child, animation) {
         final incoming = child.key == key;
-        final begin = direction == 0
-            ? Offset(0, incoming ? 0.15 : -0.15)
-            : Offset(0.25 * direction * (incoming ? 1 : -1), 0);
+        final begin = direction == 0 ? Offset(0, incoming ? 0.15 : -0.15) : Offset(0.25 * direction * (incoming ? 1 : -1), 0);
         return FadeTransition(
           opacity: animation,
-          child: SlideTransition(position: Tween(begin: begin, end: Offset.zero).animate(animation), child: child),
+          child: SlideTransition(
+            position: Tween(begin: begin, end: Offset.zero).animate(animation),
+            child: child,
+          ),
         );
       },
       child: KeyedSubtree(key: key, child: child),
@@ -205,12 +203,8 @@ class SelectPop extends StatelessWidget {
   final double scale;
 
   @override
-  Widget build(BuildContext context) => AnimatedScale(
-    scale: selected ? scale : 1,
-    duration: Motion.durationOf(context, Motion.medium),
-    curve: Motion.spring,
-    child: child,
-  );
+  Widget build(BuildContext context) =>
+      AnimatedScale(scale: selected ? scale : 1, duration: Motion.durationOf(context, Motion.medium), curve: Motion.spring, child: child);
 }
 
 /// Shakes its child sideways once each time [trigger] changes, e.g. on

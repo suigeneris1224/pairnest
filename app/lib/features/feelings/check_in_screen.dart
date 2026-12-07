@@ -10,6 +10,7 @@ import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/mood_face.dart';
 import '../../data/providers.dart';
+import '../../core/theme/tokens.dart';
 
 /// "Pairnest Feels" — a quick, optionally private, mood check-in.
 class CheckInScreen extends ConsumerStatefulWidget {
@@ -87,8 +88,8 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                                 child: AnimatedContainer(
                                   duration: Motion.durationOf(context, Motion.fast),
                                   curve: Motion.curve,
-                                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
                                   decoration: BoxDecoration(
                                     color: m.key == _mood ? m.color.withValues(alpha: 0.2) : Colors.transparent,
                                     borderRadius: BorderRadius.circular(18),
@@ -102,10 +103,13 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                                         curve: Motion.spring,
                                         child: MoodFace(m.key, size: 40),
                                       ),
-                                      const SizedBox(height: 6),
+                                      const SizedBox(height: 8),
                                       FittedBox(
                                         fit: BoxFit.scaleDown,
-                                        child: Text(m.label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                                        child: Text(
+                                          m.label,
+                                          style: const TextStyle(fontSize: TextSize.caption, fontWeight: FontWeight.w600),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -136,7 +140,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                         title: const Text('Keep this private', style: TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: Text(
                           _private ? 'Only you can see this.' : 'Your partner will see this check-in.',
-                          style: TextStyle(color: p.muted, fontSize: 12),
+                          style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                         ),
                         value: _private,
                         onChanged: (v) => setState(() => _private = v),

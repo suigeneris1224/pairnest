@@ -11,6 +11,7 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/goal_banner.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../core/theme/tokens.dart';
 
 /// Date & Life Planner: date nights plus bigger shared plans linked to goals.
 class PlannerScreen extends ConsumerStatefulWidget {
@@ -35,8 +36,18 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     if (added == true) ref.invalidate(plansProvider);
   }
 
+  /// What you can do with a plan; for now, take it off the calendar.
+  Future<void> _options(Plan plan) async {
+    final remove = await showActionSheet<bool>(
+      context,
+      title: plan.title,
+      actions: const [SheetAction(true, icon: AppIcons.delete, label: 'Remove plan', destructive: true)],
+    );
+    if (remove == true && mounted) await _delete(plan);
+  }
+
   Future<void> _delete(Plan plan) async {
-    final ok = await confirmDialog(context, title: 'Remove "${plan.title}"?', keepLabel: 'Keep', confirmLabel: 'Remove');
+    final ok = await confirmDialog(context, title: 'Remove "${plan.title}"?', keepLabel: 'Keep', confirmLabel: 'Remove', destructive: true);
     if (!ok) return;
     try {
       await ref.read(repositoryProvider).deletePlan(plan.id);
@@ -96,7 +107,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       children: [
-        if (dates.isNotEmpty) FadeSlideIn(child: _FeaturedDate(dates.first, onLongPress: () => _delete(dates.first))),
+        if (dates.isNotEmpty) FadeSlideIn(child: _FeaturedDate(dates.first, onLongPress: () => _options(dates.first))),
         if (dates.isEmpty)
           PairnestCard(
             onTap: _add,
@@ -114,9 +125,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           for (final (i, plan) in life.indexed) ...[
             FadeSlideIn(
               index: i + 1,
-              child: _PlanTile(plan, onLongPress: () => _delete(plan)),
+              child: _PlanTile(plan, onLongPress: () => _options(plan)),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
           ],
         ],
         if (dates.length > 1) ...[
@@ -124,9 +135,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           for (final (i, plan) in dates.skip(1).indexed) ...[
             FadeSlideIn(
               index: life.length + i + 1,
-              child: _PlanTile(plan, onLongPress: () => _delete(plan)),
+              child: _PlanTile(plan, onLongPress: () => _options(plan)),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
           ],
         ],
       ],
@@ -153,7 +164,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             headerStyle: HeaderStyle(
               formatButtonVisible: false,
               titleCentered: true,
-              titleTextStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+              titleTextStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: TextSize.title),
               leftChevronIcon: Icon(AppIcons.chevronLeft, color: p.text),
               rightChevronIcon: Icon(AppIcons.chevronRight, color: p.text),
             ),
@@ -168,8 +179,8 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               markerDecoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
             ),
             daysOfWeekStyle: DaysOfWeekStyle(
-              weekdayStyle: TextStyle(color: p.muted, fontSize: 12),
-              weekendStyle: TextStyle(color: p.muted, fontSize: 12),
+              weekdayStyle: TextStyle(color: p.muted, fontSize: TextSize.caption),
+              weekendStyle: TextStyle(color: p.muted, fontSize: TextSize.caption),
             ),
             onDaySelected: (selected, focused) => setState(() {
               _selected = selected;
@@ -184,9 +195,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           FadeSlideIn(
             key: ValueKey(plan.id),
             index: i,
-            child: _PlanTile(plan, onLongPress: () => _delete(plan)),
+            child: _PlanTile(plan, onLongPress: () => _options(plan)),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
         ],
       ],
     );
@@ -210,7 +221,7 @@ class _FeaturedDate extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SceneBanner(kind: 'date', height: 96, radius: 16),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Row(
               children: [
                 Container(
@@ -225,36 +236,42 @@ class _FeaturedDate extends StatelessWidget {
                           children: [
                             Text(
                               shortDate(when).split(' ').first.toUpperCase(),
-                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                              style: const TextStyle(color: Colors.white, fontSize: TextSize.caption, fontWeight: FontWeight.w700),
                             ),
                             Text(
                               '${when.day}',
-                              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                              style: const TextStyle(color: Colors.white, fontSize: TextSize.headline, fontWeight: FontWeight.w800),
                             ),
                           ],
                         ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('NEXT UP', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 11, letterSpacing: 1.2)),
+                      Text(
+                        'NEXT UP',
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: TextSize.caption, letterSpacing: 1.2),
+                      ),
                       Text(
                         plan.title,
-                        style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                        style: const TextStyle(color: Colors.white, fontSize: TextSize.headline, fontWeight: FontWeight.w800),
                       ),
                       if (when != null)
                         Text(
                           '${longDate(when)} · ${timeLabel(when)}',
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12),
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: TextSize.caption),
                         ),
                       if (plan.notes.isNotEmpty)
-                        Text(plan.notes, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12)),
+                        Text(
+                          plan.notes,
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: TextSize.caption),
+                        ),
                     ],
                   ),
                 ),
-                const Icon(AppIcons.heartFill, color: Color(0xFFFFC2B4)),
+                const Icon(AppIcons.heartFill, color: NestColors.overBudgetOnHero),
               ],
             ),
           ],
@@ -266,6 +283,8 @@ class _FeaturedDate extends StatelessWidget {
 
 class _PlanTile extends StatelessWidget {
   const _PlanTile(this.plan, {required this.onLongPress});
+
+  // Long-press still works; the ⋯ button makes the options discoverable.
 
   final Plan plan;
   final VoidCallback onLongPress;
@@ -280,33 +299,45 @@ class _PlanTile extends StatelessWidget {
         child: Row(
           children: [
             // The goal's photo, or a painted thumbnail until it has one.
-            SizedBox(width: 58, child: GoalBanner(goal: plan.isDate ? null : goal, kind: plan.isDate ? 'date' : null, height: 50, radius: 14)),
-            const SizedBox(width: 14),
+            SizedBox(
+              width: 58,
+              child: GoalBanner(goal: plan.isDate ? null : goal, kind: plan.isDate ? 'date' : null, height: 50, radius: 14),
+            ),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(plan.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                   if (goal != null) ...[
-                    const SizedBox(height: 2),
-                    Text('${peso(goal.saved)} / ${peso(goal.target)}', style: TextStyle(color: p.muted, fontSize: 12)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${peso(goal.saved)} / ${peso(goal.target)}',
+                      style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                    ),
+                    const SizedBox(height: 8),
                     SoftProgress(goal.ratio, height: 6),
                   ] else if (plan.scheduledAt != null)
                     Text(
                       '${longDate(plan.scheduledAt!)} · ${timeLabel(plan.scheduledAt!)}',
-                      style: TextStyle(color: p.muted, fontSize: 12),
+                      style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                     ),
                 ],
               ),
             ),
             if (goal != null) ...[
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Text(
                 '${(goal.ratio * 100).round()}%',
-                style: TextStyle(color: p.muted, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: p.muted, fontSize: TextSize.caption, fontWeight: FontWeight.w600),
               ),
             ],
+            IconButton(
+              tooltip: 'Options for ${plan.title}',
+              visualDensity: VisualDensity.compact,
+              icon: Icon(AppIcons.more, color: p.muted),
+              onPressed: onLongPress,
+            ),
           ],
         ),
       ),

@@ -21,6 +21,10 @@ abstract class PairnestRepository {
   /// Issues a new recovery key; the old one stops working.
   Future<String> newRecoveryKey();
 
+  /// Deletes the account for good, confirmed with its recovery key. A partner
+  /// keeps the nest; the last one out takes it with them.
+  Future<void> deleteAccount(String recoveryKey);
+
   /// "Remove this phone."
   Future<void> logout();
 

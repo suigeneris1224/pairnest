@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -14,6 +14,7 @@ import '../../data/providers.dart';
 import '../onboarding/recovery_key_screen.dart';
 import '../theme_select/theme_select_screen.dart';
 import 'us_screen.dart';
+import '../../core/theme/tokens.dart';
 
 class PersonalizeScreen extends ConsumerStatefulWidget {
   const PersonalizeScreen({super.key});
@@ -58,9 +59,12 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                         children: [
                           Text('Choose your theme', style: Theme.of(context).textTheme.titleMedium),
-                          const SizedBox(height: 2),
-                          Text('This theme will be shared across your couple space.', style: TextStyle(color: p.muted, fontSize: 12)),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 4),
+                          Text(
+                            'This theme will be shared across your couple space.',
+                            style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                          ),
+                          const SizedBox(height: 16),
                           for (final palette in allPalettes) ...[
                             _PaletteRow(
                               palette: palette,
@@ -70,14 +74,18 @@ class _PersonalizeScreenState extends ConsumerState<PersonalizeScreen> {
                                 ref.read(themeProvider.notifier).select(palette.id);
                               },
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 12),
                           ],
-                          const SizedBox(height: 8),
-                          FilledButton(onPressed: _busy ? null : _saveTheme, child: const Text('Save Theme')),
                         ],
                       )
                     : const _Settings(),
               ),
+              // Kept within thumb reach below the list.
+              if (_tab == 0)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  child: FilledButton(onPressed: _busy ? null : _saveTheme, child: const Text('Save Theme')),
+                ),
             ],
           ),
         ),
@@ -100,18 +108,21 @@ class _PaletteRow extends StatelessWidget {
       selected: selected,
       child: PairnestCard(
         onTap: onTap,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         color: selected ? p.soft.withValues(alpha: 0.6) : null,
         child: Row(
           children: [
             PaletteSwatch(palette: palette, size: 30),
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(palette.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text(palette.tagline, style: TextStyle(color: p.muted, fontSize: 12)),
+                  Text(
+                    palette.tagline,
+                    style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                  ),
                 ],
               ),
             ),
@@ -129,62 +140,58 @@ class _Settings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(meProvider);
-    final p = context.pn;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       children: [
         PairnestCard(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             children: [
               const _MyPhotoTile(),
-              ListTile(
-                leading: me.partner == null
-                    ? const Icon(AppIcons.heart)
-                    : MemberAvatar(userId: me.partner!.id, name: me.partner!.name, size: 40),
-                title: Text(me.partner?.name ?? 'No partner yet'),
-                subtitle: Text(me.partner == null ? 'Share your invite code below' : 'Your partner'),
+              NestRow(
+                icon: AppIcons.heart,
+                tone: Pastel.peach,
+                leading: me.partner == null ? null : MemberAvatar(userId: me.partner!.id, name: me.partner!.name, size: 40),
+                title: me.partner?.name ?? 'No partner yet',
+                subtitle: me.partner == null ? 'Share your invite code below' : 'Your partner',
               ),
-              ListTile(
-                leading: const Icon(AppIcons.cloud),
-                title: const Text('Data source'),
-                subtitle: Text(apiUrl.isEmpty ? 'Demo data on this device' : apiUrl),
-              ),
+              // A server address means nothing to a couple; it's for whoever is building the app.
+              if (kDebugMode || apiUrl.isEmpty)
+                NestRow(
+                  icon: AppIcons.cloud,
+                  tone: Pastel.sky,
+                  title: 'Data source',
+                  subtitle: apiUrl.isEmpty ? 'Demo data on this device' : apiUrl,
+                ),
             ],
           ),
         ),
         const SizedBox(height: 16),
-        Text(
-          'Invite code',
-          style: TextStyle(color: p.muted, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 8),
+        const FieldLabel('Invite code', padding: EdgeInsets.fromLTRB(4, 0, 0, 8)),
         InviteCode(code: me.couple!.inviteCode),
-        const SizedBox(height: 20),
-        Text(
-          'Phones & recovery',
-          style: TextStyle(color: p.muted, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 24),
+        const FieldLabel('Phones & recovery', padding: EdgeInsets.fromLTRB(4, 0, 0, 8)),
         PairnestCard(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             children: [
-              ListTile(
-                leading: const Icon(AppIcons.phoneSetup),
-                title: const Text('Re-link a phone'),
-                subtitle: Text(
-                  me.partner == null
-                      ? 'Once your partner joins, you can sign them back in here'
-                      : 'Sign ${me.partner!.name} back in on a new phone',
-                ),
-                enabled: me.partner != null,
+              NestRow(
+                icon: AppIcons.phoneSetup,
+                tone: Pastel.sky,
+                title: 'Re-link a phone',
+                subtitle: switch (me.partner) {
+                  null => 'Once your partner joins, you can sign them back in here',
+                  Member(deleted: true) => 'Your partner deleted their account',
+                  final partner => 'Sign ${partner.name} back in on a new phone',
+                },
+                enabled: me.activePartner != null,
                 onTap: () => _relink(context, ref),
               ),
-              ListTile(
-                leading: const Icon(AppIcons.devices),
-                title: const Text('Phones'),
-                subtitle: const Text('See where your account is signed in, and sign a phone out'),
+              NestRow(
+                icon: AppIcons.devices,
+                tone: Pastel.lavender,
+                title: 'Phones',
+                subtitle: 'See where your account is signed in, and sign a phone out',
                 onTap: () => showModalBottomSheet<void>(
                   context: context,
                   useRootNavigator: true,
@@ -192,10 +199,11 @@ class _Settings extends ConsumerWidget {
                   builder: (_) => const _PhonesSheet(),
                 ),
               ),
-              ListTile(
-                leading: const Icon(AppIcons.key),
-                title: const Text('New recovery key'),
-                subtitle: const Text('Lost yours? Make a new one; the old one stops working'),
+              NestRow(
+                icon: AppIcons.key,
+                tone: Pastel.peach,
+                title: 'New recovery key',
+                subtitle: 'Lost yours? Make a new one; the old one stops working',
                 onTap: () => _newKey(context, ref),
               ),
             ],
@@ -206,6 +214,18 @@ class _Settings extends ConsumerWidget {
           icon: const Icon(AppIcons.phoneRemove),
           label: const Text('Remove this phone'),
           onPressed: () => _removePhone(context, ref),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+          icon: const Icon(AppIcons.delete),
+          label: const Text('Delete account'),
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            useRootNavigator: true,
+            isScrollControlled: true,
+            builder: (_) => const _DeleteAccountSheet(),
+          ),
         ),
       ],
     );
@@ -270,6 +290,110 @@ class _Settings extends ConsumerWidget {
   }
 }
 
+/// Deletes the account for good, after the recovery key and a tick confirm it.
+class _DeleteAccountSheet extends ConsumerStatefulWidget {
+  const _DeleteAccountSheet();
+
+  @override
+  ConsumerState<_DeleteAccountSheet> createState() => _DeleteAccountSheetState();
+}
+
+class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
+  final _key = TextEditingController();
+  bool _sure = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _key.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final navigator = Navigator.of(context);
+    try {
+      await ref.read(sessionProvider.notifier).deleteAccount(_key.text);
+      navigator.pop();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = friendlyError(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pn;
+    final partner = ref.watch(meProvider).activePartner;
+    final error = Theme.of(context).colorScheme.error;
+    final body = TextStyle(color: p.muted, height: 1.4);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetTitle('Delete your account?'),
+              const SizedBox(height: 8),
+              Text(
+                'Your name, photo, recovery key, feelings, Money Talk answers, paydays and personal wallets are erased, '
+                "and every phone is signed out. This can't be undone.",
+                style: body,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                partner == null
+                    ? "You're the only one in your nest, so the whole nest is deleted too."
+                    : '${partner.name} keeps your nest. Shared expenses, goals and settle-ups stay so their totals add up, '
+                          'shown as "Former partner" instead of your name.',
+                style: body,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _key,
+                enabled: !_busy,
+                autocorrect: false,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(labelText: 'Your recovery key', hintText: 'XXXX-XXXX-XXXX-XXXX', errorText: _error),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 8),
+              Text('Lost it? Make a new one in Phones & recovery, then come back.', style: body.copyWith(fontSize: TextSize.caption)),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _sure,
+                onChanged: _busy ? null : (v) => setState(() => _sure = v ?? false),
+                title: const Text('I understand my account will be deleted for good'),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: error, foregroundColor: Theme.of(context).colorScheme.onError),
+                onPressed: _busy || !_sure || _key.text.trim().isEmpty ? null : _delete,
+                child: _busy
+                    ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                    : const Text('Delete account'),
+              ),
+              TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The phones signed in to your account, each with Sign out.
 class _PhonesSheet extends ConsumerWidget {
   const _PhonesSheet();
@@ -278,47 +402,35 @@ class _PhonesSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.pn;
     final devices = ref.watch(devicesProvider);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Phones', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              "Don't recognise one? Sign it out. Phones added with your partner's code are marked.",
-              style: TextStyle(color: p.muted, fontSize: 12.5, height: 1.4),
-            ),
-            const SizedBox(height: 12),
-            switch (devices) {
-              AsyncData(:final value) => Column(
-                children: [
-                  for (final d in value)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(d.current ? AppIcons.phone : AppIcons.phone),
-                      title: Text(d.current ? 'This phone' : (d.relinked ? 'Added with a re-link code' : 'Another phone')),
-                      subtitle: Text(
-                        [
-                          if (d.createdAt != null) 'Signed in ${shortDate(d.createdAt!)}',
-                          if (d.lastUsedAt != null && !d.current) 'last used ${shortDate(d.lastUsedAt!)}',
-                        ].join(' · '),
-                      ),
-                      trailing: d.current ? null : TextButton(onPressed: () => _signOut(context, ref, d), child: const Text('Sign out')),
-                    ),
-                ],
-              ),
-              AsyncError(:final error) => Text(friendlyError(error), style: TextStyle(color: p.muted)),
-              _ => const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-            },
-          ],
+    return SheetScaffold(
+      title: 'Phones',
+      children: [
+        Text(
+          "Don't recognise one? Sign it out. Phones added with your partner's code are marked.",
+          style: TextStyle(color: p.muted, fontSize: TextSize.caption, height: 1.4),
         ),
-      ),
+        const SizedBox(height: 8),
+        switch (devices) {
+          AsyncData(:final value) => Column(
+            children: [
+              for (final d in value)
+                NestRow(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  icon: d.current ? AppIcons.phone : (d.relinked ? AppIcons.phoneSetup : AppIcons.devices),
+                  tone: d.current ? Pastel.sage : Pastel.sky,
+                  title: d.current ? 'This phone' : (d.relinked ? 'Added with a re-link code' : 'Another phone'),
+                  subtitle: [
+                    if (d.createdAt != null) 'Signed in ${shortDate(d.createdAt!)}',
+                    if (d.lastUsedAt != null && !d.current) 'last used ${shortDate(d.lastUsedAt!)}',
+                  ].join(' · '),
+                  trailing: d.current ? null : TextButton(onPressed: () => _signOut(context, ref, d), child: const Text('Sign out')),
+                ),
+            ],
+          ),
+          AsyncError(:final error) => Text(friendlyError(error), style: TextStyle(color: p.muted)),
+          _ => const Column(children: [SizedBox(height: 8), Skeleton(height: 56), SizedBox(height: 8), Skeleton(height: 56)]),
+        },
+      ],
     );
   }
 
@@ -345,23 +457,14 @@ class _CodeSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pn;
     // Scrolls rather than overflowing on short screens or with large text.
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(message, style: TextStyle(color: p.muted, height: 1.4)),
-            const SizedBox(height: 16),
-            RecoveryKeyCard(recoveryKey: code),
-            const SizedBox(height: 8),
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
-          ],
-        ),
-      ),
+    return SheetScaffold(
+      title: title,
+      action: FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
+      children: [
+        Text(message, style: TextStyle(color: p.muted, height: 1.4)),
+        const SizedBox(height: 16),
+        RecoveryKeyCard(recoveryKey: code),
+      ],
     );
   }
 }
@@ -380,40 +483,15 @@ class _MyPhotoTileState extends ConsumerState<_MyPhotoTile> {
   Future<void> _change() async {
     final me = ref.read(meProvider);
     final hasPhoto = me.user.avatarVersion != null;
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      useRootNavigator: true,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(AppIcons.photos),
-              title: const Text('Choose photo'),
-              onTap: () => Navigator.pop(sheet, 'gallery'),
-            ),
-            if (!kIsWeb)
-              ListTile(
-                leading: const Icon(AppIcons.camera),
-                title: const Text('Take photo'),
-                onTap: () => Navigator.pop(sheet, 'camera'),
-              ),
-            if (hasPhoto)
-              ListTile(
-                leading: Icon(AppIcons.delete, color: Theme.of(sheet).colorScheme.error),
-                title: const Text('Remove photo'),
-                onTap: () => Navigator.pop(sheet, 'remove'),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Text(
-                'Only you and ${me.partner?.name ?? 'your partner'} can see your photo. Location data is removed.',
-                style: TextStyle(color: sheet.pn.muted, fontSize: 12.5),
-              ),
-            ),
-          ],
-        ),
-      ),
+    final choice = await showActionSheet<String>(
+      context,
+      title: 'Your photo',
+      footer: 'Only you and ${me.partner?.name ?? 'your partner'} can see your photo. Location data is removed.',
+      actions: [
+        const SheetAction('gallery', icon: AppIcons.photos, label: 'Choose photo', tone: Pastel.sky),
+        if (!kIsWeb) const SheetAction('camera', icon: AppIcons.camera, label: 'Take photo', tone: Pastel.lavender),
+        if (hasPhoto) const SheetAction('remove', icon: AppIcons.delete, label: 'Remove photo', destructive: true),
+      ],
     );
     if (choice == null || !mounted) return;
 
@@ -442,7 +520,7 @@ class _MyPhotoTileState extends ConsumerState<_MyPhotoTile> {
   Widget build(BuildContext context) {
     final p = context.pn;
     final me = ref.watch(meProvider);
-    return ListTile(
+    return NestRow(
       onTap: _busy ? null : _change,
       leading: Tooltip(
         message: 'Change your photo',
@@ -454,7 +532,7 @@ class _MyPhotoTileState extends ConsumerState<_MyPhotoTile> {
               MemberAvatar(userId: me.user.id, name: me.user.name, size: 52),
               if (_busy)
                 const Positioned.fill(
-                  child: Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(strokeWidth: 2.5)),
+                  child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator(strokeWidth: 2.5)),
                 ),
               Positioned(
                 right: -2,
@@ -473,8 +551,8 @@ class _MyPhotoTileState extends ConsumerState<_MyPhotoTile> {
           ),
         ),
       ),
-      title: Text(me.user.name),
-      subtitle: Text(me.user.avatarVersion == null ? 'Add a photo · Anonymous: no email, no password' : 'Anonymous: no email, no password'),
+      title: me.user.name,
+      subtitle: me.user.avatarVersion == null ? 'Add a photo · Anonymous: no email, no password' : 'Anonymous: no email, no password',
     );
   }
 }

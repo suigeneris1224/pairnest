@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'palettes.dart';
+import 'tokens.dart';
 
 ThemeData buildTheme(PairnestPalette p, {bool googleFonts = true}) {
   final brightness = p.isDark ? Brightness.dark : Brightness.light;
@@ -20,6 +21,25 @@ ThemeData buildTheme(PairnestPalette p, {bool googleFonts = true}) {
     );
   }
 
+  // The type scale (see [TextSize]), with tabular digits throughout so
+  // amounts line up and don't jitter as they animate.
+  TextStyle? sized(TextStyle? s, double size, [FontWeight? weight]) =>
+      s?.copyWith(fontSize: size, fontWeight: weight ?? s.fontWeight, fontFeatures: tabular);
+  text = text.copyWith(
+    displaySmall: sized(text.displaySmall, TextSize.display),
+    headlineMedium: sized(text.headlineMedium, TextSize.display),
+    headlineSmall: sized(text.headlineSmall, TextSize.headline),
+    titleLarge: sized(text.titleLarge, TextSize.headline),
+    titleMedium: sized(text.titleMedium, TextSize.title),
+    titleSmall: sized(text.titleSmall, TextSize.body, FontWeight.w600),
+    bodyLarge: sized(text.bodyLarge, TextSize.title),
+    bodyMedium: sized(text.bodyMedium, TextSize.body),
+    bodySmall: sized(text.bodySmall, TextSize.caption),
+    labelLarge: sized(text.labelLarge, TextSize.body, FontWeight.w600),
+    labelMedium: sized(text.labelMedium, TextSize.caption, FontWeight.w600),
+    labelSmall: sized(text.labelSmall, TextSize.caption, FontWeight.w600)?.copyWith(letterSpacing: 0.8, color: p.muted),
+  );
+
   // Headings use the palette's deep tone, as in the dashboard design.
   text = text.copyWith(
     displaySmall: text.displaySmall?.copyWith(color: p.heading),
@@ -29,7 +49,7 @@ ThemeData buildTheme(PairnestPalette p, {bool googleFonts = true}) {
     titleMedium: text.titleMedium?.copyWith(color: p.heading),
   );
 
-  final radius12 = BorderRadius.circular(14);
+  final fieldRadius = BorderRadius.circular(Radii.field);
 
   return base.copyWith(
     extensions: [p],
@@ -43,7 +63,7 @@ ThemeData buildTheme(PairnestPalette p, {bool googleFonts = true}) {
       onPrimaryContainer: p.text,
       secondary: p.accent,
       onSecondary: Colors.white,
-      error: const Color(0xFFD9534F),
+      error: NestColors.overBudget,
       onError: Colors.white,
       surface: p.surface,
       onSurface: p.text,
@@ -57,14 +77,14 @@ ThemeData buildTheme(PairnestPalette p, {bool googleFonts = true}) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: text.titleLarge?.copyWith(fontSize: 20),
+      titleTextStyle: text.titleLarge,
     ),
     cardTheme: CardThemeData(
       color: p.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(Radii.card),
         side: BorderSide(color: p.border),
       ),
     ),
@@ -74,7 +94,7 @@ ThemeData buildTheme(PairnestPalette p, {bool googleFonts = true}) {
         foregroundColor: p.onPrimary,
         minimumSize: const Size.fromHeight(52),
         shape: const StadiumBorder(),
-        textStyle: text.titleMedium?.copyWith(fontSize: 16),
+        textStyle: text.titleMedium,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -83,25 +103,34 @@ ThemeData buildTheme(PairnestPalette p, {bool googleFonts = true}) {
         minimumSize: const Size.fromHeight(52),
         shape: const StadiumBorder(),
         side: BorderSide(color: p.primary),
+        textStyle: text.titleMedium,
       ),
     ),
     textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: p.primaryDeep)),
+    chipTheme: ChipThemeData(
+      backgroundColor: p.surface,
+      selectedColor: p.soft,
+      side: BorderSide(color: p.border),
+      shape: const StadiumBorder(),
+      labelStyle: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: p.surface,
       labelStyle: TextStyle(color: p.muted),
       hintStyle: TextStyle(color: p.muted.withValues(alpha: 0.7)),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: radius12,
+        borderRadius: fieldRadius,
         borderSide: BorderSide(color: p.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: radius12,
+        borderRadius: fieldRadius,
         borderSide: BorderSide(color: p.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: radius12,
+        borderRadius: fieldRadius,
         borderSide: BorderSide(color: p.primary, width: 1.5),
       ),
     ),
@@ -111,6 +140,7 @@ ThemeData buildTheme(PairnestPalette p, {bool googleFonts = true}) {
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.background,
+      dragHandleColor: p.border,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     ),
@@ -119,7 +149,7 @@ ThemeData buildTheme(PairnestPalette p, {bool googleFonts = true}) {
       behavior: SnackBarBehavior.floating,
       backgroundColor: p.text,
       contentTextStyle: TextStyle(color: p.background),
-      shape: RoundedRectangleBorder(borderRadius: radius12),
+      shape: RoundedRectangleBorder(borderRadius: fieldRadius),
     ),
     dividerTheme: DividerThemeData(color: p.border, space: 1),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: p.primaryDeep),

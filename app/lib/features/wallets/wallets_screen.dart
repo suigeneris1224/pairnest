@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,6 +18,7 @@ import '../../data/providers.dart';
 import '../activity/txn_tile.dart';
 import 'move_sheet.dart';
 import 'wallet_editor.dart';
+import '../../core/theme/tokens.dart';
 
 /// Every wallet as a card you can swipe through, with the chosen one's
 /// month, actions and recent transactions below.
@@ -63,7 +65,7 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
       }
     }
     if (_index >= shown.length) _index = shown.isEmpty ? 0 : shown.length - 1;
-    return _pages ??= PageController(viewportFraction: 0.88, initialPage: _index);
+    return _pages ??= PageController(viewportFraction: 0.85, initialPage: _index);
   }
 
   void _setFilter(int f) => setState(() {
@@ -83,11 +85,7 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
             children: [
               PageHeader(
                 'Our Wallets',
-                trailing: IconButton(
-                  tooltip: 'Add wallet',
-                  icon: const Icon(AppIcons.add),
-                  onPressed: () => openWalletEditor(context),
-                ),
+                trailing: IconButton(tooltip: 'Add wallet', icon: const Icon(AppIcons.add), onPressed: () => openWalletEditor(context)),
               ),
               Expanded(
                 child: switch (wallets) {
@@ -117,7 +115,7 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 10), child: _Summary(all)),
+          Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 12), child: _Summary(all)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: PillTabs(
@@ -126,7 +124,7 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
               onChanged: _setFilter,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           if (shown.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -147,7 +145,7 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
                   itemCount: shown.length,
                   onPageChanged: (i) => setState(() => _index = i),
                   itemBuilder: (_, i) => Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 2, 6, 24),
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 24),
                     child: BankCard(
                       shown[i],
                       key: ValueKey('wallet-card-${shown[i].id}'),
@@ -192,7 +190,7 @@ class _Summary extends ConsumerWidget {
         children: [
           TextSpan(
             text: money(have),
-            style: TextStyle(fontWeight: FontWeight.w700, color: p.heading, fontSize: 15),
+            style: TextStyle(fontWeight: FontWeight.w700, color: p.heading, fontSize: TextSize.title),
           ),
           TextSpan(text: ' across ${known.length} ${known.length == 1 ? 'wallet' : 'wallets'}'),
           if (owed > 0) ...[
@@ -205,7 +203,7 @@ class _Summary extends ConsumerWidget {
           ],
         ],
       ),
-      style: TextStyle(color: p.muted, fontSize: 13),
+      style: TextStyle(color: p.muted, fontSize: TextSize.body),
     );
   }
 }
@@ -225,7 +223,7 @@ class _Dots extends StatelessWidget {
         for (var i = 0; i < count; i++)
           AnimatedContainer(
             duration: Motion.fast,
-            margin: const EdgeInsets.symmetric(horizontal: 3),
+            margin: const EdgeInsets.symmetric(horizontal: 4),
             width: i == index ? 18 : 6,
             height: 6,
             decoration: BoxDecoration(color: i == index ? p.primaryDeep : p.border, borderRadius: BorderRadius.circular(3)),
@@ -290,7 +288,7 @@ class _Details extends ConsumerWidget {
               Expanded(
                 child: _Figure(label: 'In this month', value: money(into), color: incomeCategory.color),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: _Figure(label: 'Out this month', value: money(out), color: p.heading),
               ),
@@ -298,60 +296,27 @@ class _Details extends ConsumerWidget {
           ),
         const SizedBox(height: 12),
         if (canEdit)
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (wallet.isShared)
-                ActionChip(
-                  avatar: const Icon(AppIcons.topUp, size: 18),
-                  label: const Text('Top up'),
-                  onPressed: () => openMoveSheet(context, ref, to: wallet),
-                )
-              else if (wallet.isCredit && (wallet.balance ?? 0) < 0)
-                ActionChip(
-                  avatar: const Icon(AppIcons.payCard, size: 18),
-                  label: const Text('Pay card'),
-                  onPressed: () => openMoveSheet(context, ref, to: wallet, amount: -(wallet.balance!)),
-                )
-              else
-                ActionChip(
-                  avatar: const Icon(AppIcons.move, size: 18),
-                  label: const Text('Move money'),
-                  onPressed: () => openMoveSheet(context, ref, from: wallet),
-                ),
-              if (myCash != null && !wallet.isCash && !wallet.isCredit && !wallet.isShared)
-                ActionChip(
-                  avatar: const Icon(AppIcons.withdraw, size: 18),
-                  label: const Text('Withdraw cash'),
-                  onPressed: () => openMoveSheet(context, ref, from: wallet, to: myCash),
-                ),
-              ActionChip(
-                avatar: const Icon(AppIcons.tune, size: 18),
-                label: const Text('Correct balance'),
-                onPressed: () => correctWalletBalance(context, ref, wallet),
-              ),
-              ActionChip(
-                avatar: const Icon(AppIcons.edit, size: 18),
-                label: const Text('Edit'),
-                onPressed: () => openWalletEditor(context, existing: wallet),
-              ),
-              if (!wallet.builtin)
-                ActionChip(
-                  avatar: const Icon(AppIcons.archive, size: 18),
-                  label: const Text('Remove'),
-                  onPressed: () => _archive(context, ref),
-                ),
-            ],
-          )
+          _QuickActions([
+            if (wallet.isShared)
+              (AppIcons.topUp, 'Top up', Pastel.sage, () => openMoveSheet(context, ref, to: wallet))
+            else if (wallet.isCredit && (wallet.balance ?? 0) < 0)
+              (AppIcons.payCard, 'Pay card', Pastel.sage, () => openMoveSheet(context, ref, to: wallet, amount: -(wallet.balance!)))
+            else
+              (AppIcons.move, 'Move money', Pastel.sage, () => openMoveSheet(context, ref, from: wallet)),
+            if (myCash != null && !wallet.isCash && !wallet.isCredit && !wallet.isShared)
+              (AppIcons.withdraw, 'Withdraw cash', Pastel.sky, () => openMoveSheet(context, ref, from: wallet, to: myCash)),
+            (AppIcons.tune, 'Correct balance', Pastel.lavender, () => correctWalletBalance(context, ref, wallet)),
+            (AppIcons.edit, 'Edit', Pastel.peach, () => openWalletEditor(context, existing: wallet)),
+            if (!wallet.builtin) (AppIcons.archive, 'Remove', Pastel.peach, () => _archive(context, ref)),
+          ])
         else
           Text(
             private
                 ? "${wallet.ownerName} keeps this wallet's balance private. Only ${wallet.ownerName} can change it."
                 : 'Only ${wallet.ownerName} can change this wallet.',
-            style: TextStyle(color: p.muted, fontSize: 12.5, height: 1.4),
+            style: TextStyle(color: p.muted, fontSize: TextSize.caption, height: 1.4),
           ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         SectionCard(
           icon: AppIcons.receiptFill,
           title: 'This month',
@@ -362,7 +327,7 @@ class _Details extends ConsumerWidget {
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
                     'Nothing logged with ${wallet.name} this month. Pick it under "Paid with" when you add an expense.',
-                    style: TextStyle(color: p.muted, fontSize: 12.5, height: 1.4),
+                    style: TextStyle(color: p.muted, fontSize: TextSize.caption, height: 1.4),
                   ),
                 )
               : Column(children: [for (final t in mine.take(8)) TxnTile(t)]),
@@ -383,7 +348,7 @@ class _Figure extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pn;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: p.surface,
         borderRadius: BorderRadius.circular(16),
@@ -392,11 +357,14 @@ class _Figure extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(color: p.muted, fontSize: 12)),
-          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+          ),
+          const SizedBox(height: 4),
           Text(
             value,
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: color),
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: TextSize.title, color: color),
           ),
         ],
       ),
@@ -425,7 +393,7 @@ class _Empty extends StatelessWidget {
             children: [
               Text(
                 'Quick add',
-                style: TextStyle(color: p.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+                style: TextStyle(color: p.muted, fontSize: TextSize.caption, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -467,6 +435,88 @@ class _Empty extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A wallet's actions as a row of pastel buttons, icon over label. Up to
+/// four fit; past that the last ones fold into More.
+class _QuickActions extends StatelessWidget {
+  const _QuickActions(this.actions);
+
+  final List<(IconData, String, Pastel, VoidCallback)> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = actions.length <= 4 ? actions : actions.take(3).toList();
+    final rest = actions.length <= 4 ? const <(IconData, String, Pastel, VoidCallback)>[] : actions.skip(3).toList();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (icon, label, tone, onTap) in shown)
+          Expanded(
+            child: _QuickAction(icon: icon, label: label, tone: tone, onTap: onTap),
+          ),
+        if (rest.isNotEmpty)
+          Expanded(
+            child: _QuickAction(
+              icon: AppIcons.more,
+              label: 'More',
+              tone: Pastel.sky,
+              onTap: () async {
+                final pick = await showActionSheet<VoidCallback>(
+                  context,
+                  title: 'More for this wallet',
+                  actions: [
+                    for (final (icon, label, tone, onTap) in rest)
+                      SheetAction(onTap, icon: icon, label: label, tone: tone, destructive: label == 'Remove'),
+                  ],
+                );
+                pick?.call();
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({required this.icon, required this.label, required this.tone, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final Pastel tone;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: PressScale(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Radii.tile),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            child: Column(
+              children: [
+                PastelIcon(icon, tone: tone, size: 48),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: const TextStyle(fontSize: TextSize.caption, fontWeight: FontWeight.w600, height: 1.2),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

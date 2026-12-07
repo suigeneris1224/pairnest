@@ -7,6 +7,8 @@ import '../theme/palettes.dart';
 import '../theme/tokens.dart';
 import 'member_avatar.dart';
 
+export 'kit.dart';
+
 /// Rounded cream card with a soft shadow, the main surface in Pairnest.
 class PairnestCard extends StatelessWidget {
   const PairnestCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap, this.color});
@@ -21,7 +23,10 @@ class PairnestCard extends StatelessWidget {
     final p = context.pn;
     final radius = BorderRadius.circular(Radii.card);
     final card = DecoratedBox(
-      decoration: BoxDecoration(borderRadius: radius, boxShadow: Elevation.card(dark: p.isDark)),
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: Elevation.card(dark: p.isDark),
+      ),
       child: Material(
         color: color ?? p.surface,
         shape: RoundedRectangleBorder(
@@ -155,12 +160,16 @@ class PillTabs extends StatelessWidget {
                         onTap: () => onChanged(i),
                         customBorder: const StadiumBorder(),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: Space.xs),
+                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: Space.xs),
                           child: Center(
                             child: AnimatedDefaultTextStyle(
                               duration: duration,
                               curve: Motion.curve,
-                              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: i == index ? p.onPrimary : p.muted),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: TextSize.body,
+                                color: i == index ? p.onPrimary : p.muted,
+                              ),
                               child: Text(labels[i], maxLines: 1, overflow: TextOverflow.ellipsis),
                             ),
                           ),
@@ -316,44 +325,63 @@ class ErrorRetry extends StatelessWidget {
   }
 }
 
-/// Asks a yes/no question with the two buttons side by side; true when confirmed.
+/// Asks a yes/no question in a bottom sheet, the two buttons side by side
+/// within thumb reach; true when confirmed. [destructive] paints the confirm
+/// button in the error colour.
 Future<bool> confirmDialog(
   BuildContext context, {
   required String title,
   String? message,
   required String keepLabel,
   required String confirmLabel,
+  bool destructive = false,
 }) async {
-  // The theme's buttons are full width, which would stack AlertDialog actions.
-  const size = Size(0, 48);
-  final ok = await showDialog<bool>(
+  // The theme's buttons are full width; side by side they share the row.
+  const size = Size(0, 52);
+  final ok = await showModalBottomSheet<bool>(
     context: context,
-    builder: (dialog) => AlertDialog(
-      title: Text(title),
-      content: message == null ? null : Text(message),
-      actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      actions: [
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: size, padding: const EdgeInsets.symmetric(horizontal: 12)),
-                onPressed: () => Navigator.pop(dialog, false),
-                child: Text(keepLabel, textAlign: TextAlign.center, maxLines: 2),
+    useRootNavigator: true,
+    builder: (sheet) {
+      final error = Theme.of(sheet).colorScheme.error;
+      return SafeArea(
+        child: Padding(
+          padding: Space.sheet,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: Theme.of(sheet).textTheme.titleLarge),
+              if (message != null) ...[const SizedBox(height: 8), Text(message, style: TextStyle(color: sheet.pn.muted, height: 1.4))],
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(minimumSize: size, padding: const EdgeInsets.symmetric(horizontal: 12)),
+                      onPressed: () => Navigator.pop(sheet, false),
+                      child: Text(keepLabel, textAlign: TextAlign.center, maxLines: 2),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: size,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        backgroundColor: destructive ? error : null,
+                        foregroundColor: destructive ? Colors.white : null,
+                      ),
+                      onPressed: () => Navigator.pop(sheet, true),
+                      child: Text(confirmLabel, textAlign: TextAlign.center, maxLines: 2),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FilledButton(
-                style: FilledButton.styleFrom(minimumSize: size, padding: const EdgeInsets.symmetric(horizontal: 12)),
-                onPressed: () => Navigator.pop(dialog, true),
-                child: Text(confirmLabel, textAlign: TextAlign.center, maxLines: 2),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ],
-    ),
+      );
+    },
   );
   return ok ?? false;
 }

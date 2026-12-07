@@ -10,6 +10,7 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/wallet_brands.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../core/theme/tokens.dart';
 
 /// Moves money between two wallets, e.g. topping up a shared one, paying a
 /// card or withdrawing cash, with an optional fee. Shows "Moved · Undo" once done.
@@ -133,7 +134,10 @@ class _MoveSheetState extends State<_MoveSheet> {
           children: [
             SheetTitle(title),
             const SizedBox(height: 4),
-            Text("Moving money isn't spending. It just changes which wallet holds it.", style: TextStyle(color: p.muted, fontSize: 12.5)),
+            Text(
+              "Moving money isn't spending. It just changes which wallet holds it.",
+              style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+            ),
             const SizedBox(height: 16),
             _WalletChoice(label: 'From', wallets: widget.wallets, value: _from, onChanged: _setFrom),
             Center(
@@ -148,7 +152,7 @@ class _MoveSheetState extends State<_MoveSheet> {
               ),
             ),
             _WalletChoice(label: 'To', wallets: widget.wallets, value: _to, onChanged: _setTo),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             TextField(
               controller: _amount,
               autofocus: widget.amount == null,
@@ -176,7 +180,7 @@ class _MoveSheetState extends State<_MoveSheet> {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Note (optional)', hintText: 'e.g. My share for October'),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             FilledButton(
               onPressed: value == null
                   ? null
@@ -220,9 +224,12 @@ class _WalletChoice extends StatelessWidget {
             child: Row(
               children: [
                 BrandBadge(brandOf(w.provider), size: 26),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(child: Text(w.isShared ? '${w.name} · Ours' : w.name, overflow: TextOverflow.ellipsis)),
-                Text(walletBalanceText(w), style: TextStyle(color: p.muted, fontSize: 12.5)),
+                Text(
+                  walletBalanceText(w),
+                  style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                ),
               ],
             ),
           ),

@@ -48,7 +48,7 @@ class HomeScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               children: [
                 const _Header(),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 AnimatedSwitcher(
                   duration: Motion.medium,
                   child: switch (dashboard) {
@@ -92,7 +92,10 @@ class _Header extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(greeting(), style: TextStyle(color: p.muted, fontSize: 13)),
+                Text(
+                  greeting(),
+                  style: TextStyle(color: p.muted, fontSize: TextSize.body),
+                ),
                 Row(
                   children: [
                     Flexible(
@@ -100,14 +103,18 @@ class _Header extends ConsumerWidget {
                         me.coupleNames,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: text.headlineSmall?.copyWith(fontSize: 24),
+                        style: text.headlineSmall?.copyWith(fontSize: TextSize.headline),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Icon(AppIcons.heart, color: p.accent, size: 18),
                   ],
                 ),
-                Text('Better money. Happier together.', maxLines: 2, style: TextStyle(color: p.muted, fontSize: 12)),
+                Text(
+                  'Better money. Happier together.',
+                  maxLines: 2,
+                  style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                ),
               ],
             ),
           ),
@@ -142,7 +149,7 @@ class _Header extends ConsumerWidget {
                     icon: Badge(
                       isLabelVisible: unseen,
                       smallSize: 9,
-                      backgroundColor: const Color(0xFFEF8A7A),
+                      backgroundColor: NestColors.badge,
                       child: Icon(AppIcons.bell, color: p.heading, size: 26),
                     ),
                   ),
@@ -171,7 +178,7 @@ class _FeedSheet extends ConsumerWidget {
     final hide = ref.watch(hideAmountsProvider);
     final couple = ref.watch(meProvider).couple;
     final p = context.pn;
-    final subheading = TextStyle(color: p.muted, fontSize: 12.5, fontWeight: FontWeight.w700, letterSpacing: 0.3);
+    final subheading = TextStyle(color: p.muted, fontSize: TextSize.caption, fontWeight: FontWeight.w700, letterSpacing: 0.3);
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
@@ -193,7 +200,7 @@ class _FeedSheet extends ConsumerWidget {
               child: Column(children: [for (final b in due) _ReminderRow(b, hide: hide)]),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
               child: Text('FROM YOUR PARTNER', style: subheading),
             ),
           ],
@@ -226,12 +233,15 @@ class _FeedSheet extends ConsumerWidget {
                           Positioned(right: -4, bottom: -4, child: _FeedTypeBadge(item.type)),
                         ],
                       ),
-                      title: Text(item.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      title: Text(
+                        item.title,
+                        style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600),
+                      ),
                       subtitle: Text(
                         [if (item.subtitle != null) item.subtitle!, relativeTime(item.at)].join(' · '),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: p.muted, fontSize: 12),
+                        style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                       ),
                       trailing: item.amount == null
                           ? null
@@ -274,7 +284,7 @@ class _RecapNudgeState extends ConsumerState<_RecapNudge> {
     final p = context.pn;
     final tone = Pastel.lavender;
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 16),
       child: Material(
         color: tone.background(p),
         borderRadius: BorderRadius.circular(18),
@@ -286,13 +296,13 @@ class _RecapNudgeState extends ConsumerState<_RecapNudge> {
             child: Row(
               children: [
                 Icon(AppIcons.sparkle, size: 20, color: tone.foreground(p)),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Your ${monthLabel(last).split(' ').first} recap is ready',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: tone.foreground(p)),
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: TextSize.body, color: tone.foreground(p)),
                   ),
                 ),
                 Icon(AppIcons.chevronRight, size: 18, color: tone.foreground(p)),
@@ -330,7 +340,7 @@ class _BillReminders extends ConsumerWidget {
     final tone = overdue ? error : Pastel.sky.foreground(p);
 
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 16),
       child: FadeSlideIn(
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
@@ -346,7 +356,7 @@ class _BillReminders extends ConsumerWidget {
                 Row(
                   children: [
                     Icon(AppIcons.bellRinging, size: 18, color: tone),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '${due.length} bills need attention',
@@ -382,7 +392,7 @@ class _WalletsRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           onTap: () => context.go('/home/wallets'),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: p.border),
@@ -399,7 +409,10 @@ class _WalletsRow extends StatelessWidget {
                         'Add your wallets',
                         style: TextStyle(fontWeight: FontWeight.w700, color: p.heading),
                       ),
-                      Text('GCash, Maya, bank cards…', style: TextStyle(color: p.muted, fontSize: 12.5)),
+                      Text(
+                        'GCash, Maya, bank cards…',
+                        style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                      ),
                     ],
                   ),
                 ),
@@ -430,7 +443,7 @@ class _WalletsRow extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
             itemCount: wallets.length + 1,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemBuilder: (_, i) => i < wallets.length
                 ? MiniWalletCard(wallets[i], onTap: () => context.go('/home/wallets?id=${wallets[i].id}'))
                 : Tooltip(
@@ -468,7 +481,7 @@ class _PaydayReminder extends ConsumerWidget {
     final hide = ref.watch(hideAmountsProvider);
     final tone = Pastel.sky;
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 16),
       child: FadeSlideIn(
         child: Material(
           color: tone.background(p),
@@ -477,11 +490,11 @@ class _PaydayReminder extends ConsumerWidget {
             borderRadius: BorderRadius.circular(18),
             onTap: () => receivePayday(context, ref, payday),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
               child: Row(
                 children: [
                   Icon(AppIcons.cashFill, size: 20, color: tone.foreground(p)),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -490,7 +503,7 @@ class _PaydayReminder extends ConsumerWidget {
                           'Payday! Log your ${payday.title}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: tone.foreground(p)),
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: TextSize.body, color: tone.foreground(p)),
                         ),
                         Text(
                           hide
@@ -498,7 +511,7 @@ class _PaydayReminder extends ConsumerWidget {
                               : '${peso(payday.amount)} · ${payday.whenLabel(ref.watch(nowProvider)())}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: tone.foreground(p)),
+                          style: TextStyle(fontSize: TextSize.caption, color: tone.foreground(p)),
                         ),
                       ],
                     ),
@@ -551,7 +564,7 @@ class _SettleNudge extends ConsumerWidget {
     if (owes == null) return const SizedBox.shrink();
     final p = context.pn;
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 16),
       child: Material(
         color: Pastel.peach.background(p),
         borderRadius: BorderRadius.circular(18),
@@ -563,18 +576,18 @@ class _SettleNudge extends ConsumerWidget {
             child: Row(
               children: [
                 Icon(AppIcons.settle, size: 20, color: Pastel.peach.foreground(p)),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     owesLabel(owes, ref.watch(meProvider).user.id, hideAmount: hide),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Pastel.peach.foreground(p)),
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: TextSize.body, color: Pastel.peach.foreground(p)),
                   ),
                 ),
                 Text(
                   'Settle up',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Pastel.peach.foreground(p)),
+                  style: TextStyle(fontSize: TextSize.caption, fontWeight: FontWeight.w700, color: Pastel.peach.foreground(p)),
                 ),
                 Icon(AppIcons.chevronRight, size: 18, color: Pastel.peach.foreground(p)),
               ],
@@ -625,35 +638,26 @@ class _DashboardBody extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FadeSlideIn(child: _BalanceCard(data, hide: hide)),
-        const _BillReminders(),
-        const _PaydayReminder(),
-        _SettleNudge(hide: hide),
-        const _RecapNudge(),
-        const SizedBox(height: 14),
+        // The everyday actions sit right under the card, the same place every visit.
+        const SizedBox(height: 16),
         FadeSlideIn(
           index: 1,
           child: Row(
             children: [
               for (final (i, tile) in [
-                ActionTile(
-                  icon: AppIcons.wallet,
-                  label: 'Add Expense',
-                  tone: Pastel.sage,
-                  onTap: () => context.push('/add'),
-                ),
+                ActionTile(icon: AppIcons.wallet, label: 'Add Expense', tone: Pastel.sage, onTap: () => context.push('/add')),
                 ActionTile(icon: AppIcons.move, label: 'Transfer', tone: Pastel.sky, onTap: () => openTransfer(context, ref)),
-                ActionTile(
-                  icon: AppIcons.goalsFill,
-                  label: 'Set Goal',
-                  tone: Pastel.lavender,
-                  onTap: () => context.go('/goals?new=1'),
-                ),
+                ActionTile(icon: AppIcons.goalsFill, label: 'Set Goal', tone: Pastel.lavender, onTap: () => context.go('/goals?new=1')),
                 ActionTile(icon: AppIcons.more, label: 'More', tone: Pastel.peach, onTap: () => _showMore(context)),
-              ].indexed) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: tile)],
+              ].indexed) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: tile)],
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const _BillReminders(),
+        const _PaydayReminder(),
+        _SettleNudge(hide: hide),
+        const _RecapNudge(),
+        const SizedBox(height: 16),
         FadeSlideIn(
           index: 2,
           child: SectionCard(
@@ -663,7 +667,7 @@ class _DashboardBody extends ConsumerWidget {
             child: SpendingDonut(spending: data.spending, hideAmounts: hide),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         // Money plans side by side, then the two of you.
         FadeSlideIn(
           index: 3,
@@ -672,47 +676,33 @@ class _DashboardBody extends ConsumerWidget {
             right: _UpcomingCard(data.upcomingBills, hide: hide),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         FadeSlideIn(
           index: 4,
           child: _TwoUp(left: const _FeelsCard(), right: const QuoteCard(), leftFlex: 3, rightFlex: 2),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         FadeSlideIn(index: 5, child: _WalletsRow(data.wallets)),
       ],
     );
   }
 
-  void _showMore(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (icon, label, route, tone) in const [
-              (AppIcons.chat, 'Money Talks', '/us/talks', Pastel.lavender),
-              (AppIcons.planner, 'Date & Life Planner', '/us/planner', Pastel.peach),
-              (AppIcons.budget, 'Budgets, Bills & Paydays', '/home/budgets', Pastel.sage),
-              (AppIcons.settle, 'Settle Up', '/home/settle', Pastel.peach),
-              (AppIcons.wallet, 'Wallets', '/home/wallets', Pastel.sky),
-              (AppIcons.sparkle, 'Monthly recap', '/home/recap', Pastel.lavender),
-              (AppIcons.palette, 'Personalize', '/us/personalize', Pastel.sky),
-            ])
-              ListTile(
-                leading: PastelIcon(icon, tone: tone, size: 40),
-                title: Text(label),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  context.go(route);
-                },
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+  Future<void> _showMore(BuildContext context) async {
+    final route = await showActionSheet<String>(
+      context,
+      title: 'More for you two',
+      grid: true,
+      actions: const [
+        SheetAction('/home/budgets', icon: AppIcons.budget, label: 'Budgets & Bills', tone: Pastel.sage),
+        SheetAction('/home/settle', icon: AppIcons.settle, label: 'Settle Up', tone: Pastel.peach),
+        SheetAction('/home/wallets', icon: AppIcons.wallet, label: 'Wallets', tone: Pastel.sky),
+        SheetAction('/home/recap', icon: AppIcons.sparkle, label: 'Monthly recap', tone: Pastel.lavender),
+        SheetAction('/us/talks', icon: AppIcons.chat, label: 'Money Talks', tone: Pastel.lavender),
+        SheetAction('/us/planner', icon: AppIcons.planner, label: 'Planner', tone: Pastel.peach),
+        SheetAction('/us/personalize', icon: AppIcons.palette, label: 'Personalize', tone: Pastel.sky),
+      ],
     );
+    if (route != null && context.mounted) context.go(route);
   }
 }
 
@@ -729,7 +719,7 @@ class _TwoUp extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) => c.maxWidth < 340
-          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [left, const SizedBox(height: 14), right])
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [left, const SizedBox(height: 16), right])
           : _EqualHeightPair(leftFlex: leftFlex, rightFlex: rightFlex, gap: 12, children: [left, right]),
     );
   }
@@ -829,8 +819,8 @@ class _BalanceCard extends ConsumerWidget {
     final b = data.budget;
     final me = ref.watch(meProvider);
     final change = data.changeVsLastMonth;
-    final big = Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 30, height: 1.1);
-    const soft = TextStyle(color: NestColors.onHeroSoft, fontSize: 12.5);
+    final big = Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: TextSize.display, height: 1.1);
+    const soft = TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.caption);
     // What's actually in the shared wallets, beside what the plan says is left.
     final shared = [
       for (final w in data.wallets)
@@ -842,7 +832,7 @@ class _BalanceCard extends ConsumerWidget {
     return WalletCard(
       // A little shorter than a real card, so Home shows more below it.
       cardRatio: 1.85,
-      cardMinHeight: 204,
+      cardMinHeight: 216,
       dense: true,
       sweepKey: data,
       corner: pot == null || noBudget ? null : _SharedPot(pot, hide: hide, low: b.remaining > 0 && pot < b.remaining),
@@ -862,16 +852,16 @@ class _BalanceCard extends ConsumerWidget {
             children: [
               Text(
                 noBudget && pot != null ? 'In shared wallets' : 'Left to spend',
-                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, height: 1.2),
               ),
-              const SizedBox(width: 2),
+              const SizedBox(width: 4),
               Tooltip(
                 message: hide ? 'Show amounts' : 'Hide amounts',
                 child: InkResponse(
                   onTap: ref.read(hideAmountsProvider.notifier).toggle,
                   radius: 18,
                   child: Padding(
-                    padding: const EdgeInsets.all(2),
+                    padding: const EdgeInsets.all(4),
                     child: AnimatedSwap(
                       swapKey: hide,
                       duration: Motion.fast,
@@ -892,10 +882,9 @@ class _BalanceCard extends ConsumerWidget {
                 child: hide ? Text('₱ ••••••', style: big) : AnimatedAmount(pot, style: big),
               ),
             ),
-            const SizedBox(height: 2),
             const Text('Set your shared budget ›', style: soft),
           ] else if (noBudget) ...[
-            Text('Set your shared budget', style: big?.copyWith(fontSize: 22)),
+            Text('Set your shared budget', style: big?.copyWith(fontSize: TextSize.headline)),
           ] else ...[
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -956,18 +945,25 @@ class _SharedPot extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           onTap: () => context.go('/home/wallets?filter=ours'),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 3, 2, 3),
+            padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(AppIcons.heartFill, size: 11, color: NestColors.onHeroSoft),
                 const SizedBox(width: 4),
-                const Text('Shared ', style: TextStyle(color: NestColors.onHeroSoft, fontSize: 11)),
+                const Text(
+                  'Shared ',
+                  style: TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.caption),
+                ),
                 Text(
                   money,
-                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                  style: const TextStyle(color: Colors.white, fontSize: TextSize.body, fontWeight: FontWeight.w700),
                 ),
-                if (low) const Text(' · top up?', style: TextStyle(color: NestColors.onHeroSoft, fontSize: 11)),
+                if (low)
+                  const Text(
+                    ' · top up?',
+                    style: TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.caption),
+                  ),
                 const Icon(AppIcons.chevronRight, size: 16, color: Colors.white),
               ],
             ),
@@ -990,8 +986,8 @@ class _WalletStats extends StatelessWidget {
     final p = context.pn;
     final b = data.budget;
     final over = b.remaining < 0;
-    final label = TextStyle(color: p.muted, fontSize: 12.5);
-    const value = TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5);
+    final label = TextStyle(color: p.muted, fontSize: TextSize.caption);
+    const value = TextStyle(fontWeight: FontWeight.w700, fontSize: TextSize.body);
     String money(double v) => hide ? '₱••••' : peso(v);
 
     if (b.total <= 0) {
@@ -1023,7 +1019,7 @@ class _WalletStats extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         SoftProgress(b.ratio.clamp(0.0, 1.0), color: over ? Theme.of(context).colorScheme.error : p.primary),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
@@ -1052,11 +1048,11 @@ class _WalletStats extends StatelessWidget {
           Row(
             children: [
               Icon(savingsCategory.icon, size: 16, color: savingsCategory.color),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   '${money(data.savedThisMonth)} saved toward goals this month',
-                  style: TextStyle(fontSize: 12.5, color: p.text, fontWeight: FontWeight.w500),
+                  style: TextStyle(fontSize: TextSize.caption, color: p.text, fontWeight: FontWeight.w500),
                 ),
               ),
             ],
@@ -1087,13 +1083,13 @@ class _PaydayLine extends ConsumerWidget {
       child: Row(
         children: [
           Icon(AppIcons.cash, size: 16, color: Pastel.sky.foreground(p)),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               payday.whenLabel(now),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12.5, color: p.text, fontWeight: FontWeight.w500),
+              style: TextStyle(fontSize: TextSize.caption, color: p.text, fontWeight: FontWeight.w500),
             ),
           ),
           if (daily != null)
@@ -1102,11 +1098,11 @@ class _PaydayLine extends ConsumerWidget {
                 children: [
                   TextSpan(
                     text: hide ? '₱••••' : peso(daily),
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: p.heading),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: TextSize.body, color: p.heading),
                   ),
                   TextSpan(
                     text: ' a day',
-                    style: TextStyle(color: p.muted, fontSize: 12.5),
+                    style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                   ),
                 ],
               ),
@@ -1140,7 +1136,7 @@ class _GoalsPeek extends ConsumerWidget {
               children: [
                 GoalBanner(goal: top.first, height: 58, radius: 14),
                 for (final g in top.take(2)) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       PastelIcon(goalIcons[g.icon] ?? AppIcons.starFill, tone: Pastel.sage, size: 34),
@@ -1153,13 +1149,13 @@ class _GoalsPeek extends ConsumerWidget {
                               g.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                              style: const TextStyle(fontSize: TextSize.caption, fontWeight: FontWeight.w600),
                             ),
                             Text(
                               '${peso(g.saved)} / ${peso(g.target)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 11, color: p.muted),
+                              style: TextStyle(fontSize: TextSize.caption, color: p.muted),
                             ),
                             const SizedBox(height: 4),
                             SoftProgress(g.ratio, height: 5),
@@ -1193,8 +1189,11 @@ class _FeelsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('How are you feeling today?', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-          const SizedBox(height: 10),
+          const Text(
+            'How are you feeling today?',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: TextSize.body),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               for (final mood in const ['happy', 'calm', 'stressed'])
@@ -1237,14 +1236,14 @@ class _MoodChoice extends StatelessWidget {
         },
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(2),
+          padding: const EdgeInsets.all(4),
           child: Column(
             children: [
               child,
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(label, style: const TextStyle(fontSize: 10)),
+                child: Text(label, style: const TextStyle(fontSize: TextSize.caption)),
               ),
             ],
           ),
@@ -1281,7 +1280,10 @@ class _UpcomingCard extends ConsumerWidget {
       onAction: () => context.go(bills.isEmpty ? '/us/planner' : '/home/budgets'),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: shown.isEmpty
-          ? Text('Nothing coming up. Plan a date or add a bill!', style: TextStyle(color: p.muted, fontSize: 12))
+          ? Text(
+              'Nothing coming up. Plan a date or add a bill!',
+              style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+            )
           : Column(
               children: [
                 for (final (i, row) in shown.indexed) ...[if (i > 0) Divider(height: 10, color: p.border), row],
@@ -1303,11 +1305,14 @@ class _PlanRow extends StatelessWidget {
       onTap: () => context.go('/us/planner'),
       borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
-            SizedBox(width: 56, child: GoalBanner(goal: plan.isDate ? null : plan.goal, kind: plan.isDate ? 'date' : null, height: 46, radius: 12)),
-            const SizedBox(width: 10),
+            SizedBox(
+              width: 56,
+              child: GoalBanner(goal: plan.isDate ? null : plan.goal, kind: plan.isDate ? 'date' : null, height: 46, radius: 12),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1321,20 +1326,23 @@ class _PlanRow extends StatelessWidget {
                           plan.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: TextSize.body),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(longDate(plan.scheduledAt!), style: TextStyle(color: p.muted, fontSize: 11.5)),
+                  const SizedBox(height: 4),
+                  Text(
+                    longDate(plan.scheduledAt!),
+                    style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                  ),
                   const SizedBox(height: 4),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(color: Pastel.sage.background(p), borderRadius: BorderRadius.circular(20)),
                     child: Text(
                       timeLabel(plan.scheduledAt!),
-                      style: TextStyle(fontSize: 10.5, color: Pastel.sage.foreground(p), fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: TextSize.caption, color: Pastel.sage.foreground(p), fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],

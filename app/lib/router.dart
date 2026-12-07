@@ -198,7 +198,10 @@ Page<void> _expandPage(GoRouterState state, Widget child, Rect origin) {
     transitionsBuilder: (context, animation, secondary, child) {
       if (Motion.reduced(context)) return child;
       final curved = CurvedAnimation(parent: animation, curve: Motion.emphasized, reverseCurve: Curves.easeInCubic);
-      final fade = CurvedAnimation(parent: animation, curve: const Interval(0, 0.45, curve: Curves.easeOut));
+      final fade = CurvedAnimation(
+        parent: animation,
+        curve: const Interval(0, 0.45, curve: Curves.easeOut),
+      );
       return AnimatedBuilder(
         animation: curved,
         child: child,
@@ -207,10 +210,7 @@ Page<void> _expandPage(GoRouterState state, Widget child, Rect origin) {
           final t = curved.value;
           return FadeTransition(
             opacity: fade,
-            child: ClipRRect(
-              clipper: _RectClip(Rect.lerp(origin, full, t)!, 16 * (1 - t)),
-              child: child,
-            ),
+            child: ClipRRect(clipper: _RectClip(Rect.lerp(origin, full, t)!, 16 * (1 - t)), child: child),
           );
         },
       );

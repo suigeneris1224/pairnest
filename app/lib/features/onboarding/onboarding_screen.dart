@@ -15,6 +15,7 @@ import '../../data/mock_repository.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../goals/goals_screen.dart';
+import '../../core/theme/tokens.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -204,9 +205,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             selected: _style == e.key,
                             onTap: () => setState(() => _style = _style == e.key ? null : e.key),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
                         ],
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         TextField(
                           controller: _budget,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -218,7 +219,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             helperText: "We'll set up your first budget. Change it anytime.",
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 16),
                         Row(
                           children: [
                             Icon(AppIcons.lock, size: 18, color: p.muted),
@@ -226,7 +227,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             Expanded(
                               child: Text(
                                 'No email, no password, no bank details. Just you two.',
-                                style: TextStyle(color: p.muted, fontSize: 12.5),
+                                style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                               ),
                             ),
                           ],
@@ -284,7 +285,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               AnimatedContainer(
                 duration: Motion.medium,
                 curve: Motion.curve,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
                 width: i == _page ? 18 : 7,
                 height: 7,
                 decoration: BoxDecoration(color: i <= _page ? p.primaryDeep : p.border, borderRadius: BorderRadius.circular(8)),
@@ -352,7 +353,7 @@ class _Welcome extends StatelessWidget {
                   style: text.headlineMedium?.copyWith(color: p.primaryDeep, height: 1.15),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               FadeSlideIn(
                 index: 4,
                 child: Text(
@@ -386,13 +387,13 @@ class _Question extends StatelessWidget {
       children: [
         Text(
           'STEP $step OF 4',
-          style: TextStyle(color: p.muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8),
+          style: TextStyle(color: p.muted, fontSize: TextSize.caption, fontWeight: FontWeight.w700, letterSpacing: 0.8),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         FadeSlideIn(
           child: Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: p.heading)),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(subtitle, style: TextStyle(color: p.muted, height: 1.4)),
         const SizedBox(height: 20),
         ...children,
@@ -414,8 +415,8 @@ class _GoalGrid extends StatelessWidget {
       builder: (context, c) {
         final width = (c.maxWidth - 10) / 2;
         return Wrap(
-          spacing: 10,
-          runSpacing: 10,
+          spacing: 12,
+          runSpacing: 12,
           children: [
             for (final o in options)
               SizedBox(
@@ -447,7 +448,7 @@ class _GoalTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: AnimatedContainer(
           duration: Motion.fast,
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: selected ? p.primary : p.border, width: selected ? 1.5 : 1),
@@ -455,9 +456,13 @@ class _GoalTile extends StatelessWidget {
           child: Row(
             children: [
               GoalArt(option.icon, size: 36),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(option.label, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                child: Text(
+                  option.label,
+                  maxLines: 2,
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: TextSize.body),
+                ),
               ),
               if (selected) Icon(AppIcons.checkFill, size: 18, color: p.primary),
             ],
@@ -486,7 +491,7 @@ class _StyleCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: selected ? p.primary : p.border, width: selected ? 1.5 : 1),
@@ -498,8 +503,11 @@ class _StyleCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: TextStyle(color: p.muted, fontSize: 12.5)),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                    ),
                   ],
                 ),
               ),

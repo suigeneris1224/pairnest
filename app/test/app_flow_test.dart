@@ -15,6 +15,7 @@ import 'package:pairnest/core/mascot/mascot.dart';
 import 'package:pairnest/core/pref_keys.dart';
 import 'package:pairnest/features/expense/add_transaction_screen.dart';
 import 'package:pairnest/features/settle/settle_screen.dart';
+import 'package:pairnest/core/theme/app_icons.dart';
 import 'package:pairnest/core/theme/palettes.dart';
 import 'package:pairnest/data/mock_repository.dart';
 import 'package:pairnest/data/models.dart';
@@ -236,9 +237,9 @@ void main() {
     await tester.tap(find.text('Groceries'));
     await _settle(tester);
     expect(find.text('Edit Expense'), findsOneWidget);
-    expect(find.widgetWithText(TextField, '1250'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '1,250'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextField, '1250'), '1300');
+    await tester.enterText(find.widgetWithText(TextField, '1,250'), '1300');
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await _settle(tester);
     expect(find.text('Edit Expense'), findsNothing);
@@ -290,6 +291,8 @@ void main() {
     await _settle(tester);
     expect(find.byType(AddTransactionScreen), findsNothing);
     expect(find.text('Expense saved'), findsOneWidget);
+    // Let Home's refetches (300ms each) finish before the test ends.
+    await _settle(tester);
   });
 
   testWidgets('a due bill on Home can be marked paid', (tester) async {
@@ -586,6 +589,56 @@ void main() {
     expect(container.read(sessionProvider).value, isNotNull);
   });
 
+  testWidgets('deleting your account needs your recovery key and a tick, then signs you out', (tester) async {
+    final container = await _signedIn(tester);
+    container.read(routerProvider).go('/us/personalize');
+    await _settle(tester);
+    await tester.tap(find.text('Settings'));
+    await _settle(tester);
+
+    await tester.scrollUntilVisible(find.text('Delete account'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Delete account'));
+    await _settle(tester);
+    expect(find.text('Delete your account?'), findsOneWidget);
+    expect(find.textContaining('Sam keeps your nest'), findsOneWidget);
+    final deleteButton = find.widgetWithText(FilledButton, 'Delete account');
+    expect(tester.widget<FilledButton>(deleteButton).onPressed, isNull);
+
+    // A wrong key is refused, and nothing changes.
+    await tester.enterText(find.byType(TextField), 'AAAA-BBBB-CCCC-DDDD');
+    await tester.tap(find.byType(Checkbox));
+    await _settle(tester);
+    await tester.tap(deleteButton);
+    await _settle(tester);
+    expect(find.text("That isn't your recovery key."), findsOneWidget);
+    expect(container.read(sessionProvider).value, isNotNull);
+
+    await tester.enterText(find.byType(TextField), MockRepository.demoKey);
+    await tester.tap(deleteButton);
+    await _settle(tester);
+    expect(container.read(sessionProvider).value, isNull);
+    expect(find.text('Better\nMoney, Happier\nTogether.'), findsOneWidget);
+  });
+
+  test('a partner who deleted their account is "Former partner" and never the payer', () {
+    final me = Me.fromJson({
+      'id': 2,
+      'name': 'Sam',
+      'couple': {
+        'id': 1,
+        'invite_code': 'NEST01',
+        'theme': 'sage',
+        'members': [
+          {'id': 1, 'name': 'Former partner', 'deleted': true},
+          {'id': 2, 'name': 'Sam'},
+        ],
+      },
+    });
+    expect(me.partner?.deleted, isTrue);
+    expect(me.activePartner, isNull);
+    expect(me.coupleNames, 'Sam');
+  });
+
   testWidgets("a goal's target can be edited", (tester) async {
     final repo = MockRepository(latency: Duration.zero);
     final container = await _signedIn(tester, repo: repo);
@@ -597,7 +650,7 @@ void main() {
     await tester.tap(find.text('Edit goal'));
     await _settle(tester);
     expect(find.text('Edit goal'), findsOneWidget);
-    await tester.enterText(find.widgetWithText(TextField, '2000000'), '2500000');
+    await tester.enterText(find.widgetWithText(TextField, '2,000,000'), '2500000');
     await tester.tap(find.text('Save changes'));
     await _settle(tester);
 
@@ -781,12 +834,25 @@ void main() {
     container.read(routerProvider).go('/goals');
     await _settle(tester);
     expect(photos, findsNothing);
+    // The painted scene fills its banner (it once collapsed to nothing).
+    final banner = find.byType(SceneBanner).first;
+    final scene = find.descendant(of: banner, matching: find.byType(CustomPaint)).last;
+    expect(tester.getSize(scene), tester.getSize(banner));
+    expect(tester.getSize(banner).height, greaterThan(0));
+
     await tester.scrollUntilVisible(find.byTooltip('Options for Japan Trip'), 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byTooltip('Options for Japan Trip'));
     await _settle(tester);
     await tester.tap(find.text('Cover photo'));
     await _settle(tester);
     expect(find.text('Remove photo'), findsNothing);
+    // Title, row icons and the note share one 24px inset.
+    final sheetLeft = tester.getTopLeft(find.byType(BottomSheet)).dx;
+    final titleLeft = tester.getTopLeft(find.text('Cover photo for Japan Trip')).dx;
+    expect(titleLeft - sheetLeft, moreOrLessEquals(24, epsilon: 0.5));
+    final photoBadge = find.ancestor(of: find.byIcon(AppIcons.photos).last, matching: find.byType(PastelIcon));
+    expect(tester.getTopLeft(photoBadge).dx, moreOrLessEquals(titleLeft, epsilon: 0.5));
+    expect(tester.getTopLeft(find.textContaining('Only you and Sam')).dx, moreOrLessEquals(titleLeft, epsilon: 0.5));
     await tester.tap(find.text('Choose photo'));
     await _settle(tester);
 
@@ -1075,7 +1141,9 @@ void main() {
     container.read(routerProvider).push('/add');
     await _settle(tester);
     await tester.enterText(find.byType(TextField).first, '300');
+    await _settle(tester);
     await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'MariBank'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(ChoiceChip, 'MariBank'));
     await _settle(tester);
     await tester.tap(find.text('Save'));
@@ -1448,7 +1516,9 @@ void main() {
     container.read(routerProvider).push('/add');
     await _settle(tester);
     await tester.enterText(find.byType(TextField).first, '80');
-    await tester.scrollUntilVisible(find.widgetWithText(ChoiceChip, 'No wallet'), 150, scrollable: _addForm);
+    await _settle(tester);
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'No wallet'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(ChoiceChip, 'No wallet'));
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
@@ -1510,11 +1580,11 @@ void main() {
     expect(find.descendant(of: find.byType(SpendingDonut), matching: find.byType(CircleAvatar)), findsNWidgets(5));
     // The Home card is a little shorter than a real card, and "Budget used" is its own card below it.
     final cardBox = find.byType(WalletCard);
-    final faceBottom = tester.getTopLeft(cardBox).dy + 204;
+    final faceBottom = tester.getTopLeft(cardBox).dy + 216;
     expect(tester.getTopLeft(find.text('Budget used')).dy, greaterThan(faceBottom + 8));
     expect(
       tester.getSize(find.ancestor(of: find.text('Pairnest Card'), matching: find.byType(SizedBox)).first).height,
-      lessThanOrEqualTo(204),
+      lessThanOrEqualTo(216),
     );
 
     await tester.ensureVisible(find.byTooltip('View history'));

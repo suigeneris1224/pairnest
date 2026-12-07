@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
 import '../../core/mascot/mascot.dart';
@@ -15,6 +16,7 @@ import '../../core/widgets/mood_face.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../data/providers.dart';
 import 'monthly_recap.dart';
+import '../../core/theme/tokens.dart';
 
 /// A month in review: spending vs budget, top categories, savings, who paid
 /// and check-ins, with the birds' take. The card can be shared as an image.
@@ -75,23 +77,17 @@ class _RecapScreenState extends ConsumerState<RecapScreen> {
                       : const Icon(AppIcons.share),
                 ),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(tooltip: 'Previous month', icon: const Icon(AppIcons.chevronLeft), onPressed: () => _shift(-1)),
-                  Text(monthLabel(_month), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  IconButton(
-                    tooltip: 'Next month',
-                    icon: const Icon(AppIcons.chevronRight),
-                    onPressed: isFuture || _month == monthStart(now) ? null : () => _shift(1),
-                  ),
-                ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: MonthSwitcher(month: _month, onShift: _shift, canGoNext: !(isFuture || _month == monthStart(now))),
               ),
               Expanded(
                 child: switch (recap) {
                   AsyncData(:final value) when value.isEmpty => EmptyState(
                     title: 'Nothing to recap for ${monthName(_month)} yet',
                     message: 'Log what you spend and check in on how you feel, and your recap fills itself in.',
+                    actionLabel: 'Add an expense',
+                    onAction: () => context.push('/add'),
                   ),
                   AsyncData(:final value) => ListView(
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
@@ -139,13 +135,13 @@ class _RecapCard extends ConsumerWidget {
       RecapVerdict.noBudget => 'You spent ${money(r.spent)} together.',
       RecapVerdict.quiet => 'A quiet month. Nothing logged yet.',
     };
-    final title = TextStyle(fontWeight: FontWeight.w700, color: p.heading, fontSize: 15);
-    final muted = TextStyle(color: p.muted, fontSize: 12.5);
+    final title = TextStyle(fontWeight: FontWeight.w700, color: p.heading, fontSize: TextSize.title);
+    final muted = TextStyle(color: p.muted, fontSize: TextSize.caption);
 
     Widget section(IconData icon, String label, Widget child) => Padding(
-      padding: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.only(top: 16),
       child: PairnestCard(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -176,18 +172,18 @@ class _RecapCard extends ConsumerWidget {
                 children: [
                   Text(
                     '${monthLabel(r.month)} · ${me.coupleNames}',
-                    style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 13, fontWeight: FontWeight.w600),
+                    style: const TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.body, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     '${money(r.spent)} spent',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 30),
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: TextSize.display),
                   ),
                   if (r.budgetTotal > 0) ...[
                     const SizedBox(height: 4),
                     Text(
                       'of ${money(r.budgetTotal)} budget · ${(r.budgetRatio * 100).round()}%',
-                      style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 13),
+                      style: const TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.body),
                     ),
                     const SizedBox(height: 12),
                     HeroProgress(r.budgetRatio),
@@ -195,7 +191,7 @@ class _RecapCard extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             PairnestCard(
               padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
               child: Row(
@@ -225,11 +221,11 @@ class _RecapCard extends ConsumerWidget {
                   children: [
                     for (final (key, amount, share) in r.topCategories)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: 12),
                         child: Row(
                           children: [
                             CategoryIcon(key, size: 34),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,7 +238,7 @@ class _RecapCard extends ConsumerWidget {
                                       Text(money(amount), style: const TextStyle(fontWeight: FontWeight.w700)),
                                     ],
                                   ),
-                                  const SizedBox(height: 5),
+                                  const SizedBox(height: 4),
                                   SoftProgress(share, color: categoryStyle(key).color),
                                 ],
                               ),
@@ -265,7 +261,7 @@ class _RecapCard extends ConsumerWidget {
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
-                        runSpacing: 6,
+                        runSpacing: 8,
                         children: [
                           for (final e in r.savedByGoal.entries)
                             Chip(label: Text('${e.key} · ${money(e.value)}'), visualDensity: VisualDensity.compact),
@@ -295,7 +291,7 @@ class _RecapCard extends ConsumerWidget {
                         child: Row(
                           children: [
                             MemberAvatar(userId: s.member.id, name: s.member.name, size: 30),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 12),
                             Expanded(child: Text(s.member.id == me.user.id ? '${s.member.name} (you)' : s.member.name)),
                             Text('${money(s.amount)} · ${(s.share * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w700)),
                           ],
@@ -318,7 +314,7 @@ class _RecapCard extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      if (r.topMood != null) ...[MoodFace(r.topMood!, size: 30), const SizedBox(width: 10)],
+                      if (r.topMood != null) ...[MoodFace(r.topMood!, size: 30), const SizedBox(width: 12)],
                       Expanded(
                         child: Text(
                           r.checkIns == 0
@@ -330,11 +326,11 @@ class _RecapCard extends ConsumerWidget {
                     ],
                   ),
                   if (r.biggestExpense != null) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Text('Biggest expense: ${r.biggestExpense!.title} · ${money(r.biggestExpense!.amount)}', style: muted),
                   ],
                   if (r.changeVsLastMonth != null) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(
                       '${r.changeVsLastMonth! > 0 ? '↑' : '↓'} ${(r.changeVsLastMonth!.abs() * 100).round()}% '
                       '${r.changeVsLastMonth! > 0 ? 'more' : 'less'} spending than ${monthName(DateTime(r.month.year, r.month.month - 1))}',
@@ -345,7 +341,11 @@ class _RecapCard extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 12),
-            Text('Made with Pairnest', textAlign: TextAlign.center, style: muted.copyWith(fontSize: 11.5)),
+            Text(
+              'Made with Pairnest',
+              textAlign: TextAlign.center,
+              style: muted.copyWith(fontSize: TextSize.caption),
+            ),
           ],
         ),
       ),

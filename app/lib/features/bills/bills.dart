@@ -11,6 +11,7 @@ import '../../core/widgets/nest_ui.dart';
 import '../../core/widgets/wallet_picker.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../core/theme/tokens.dart';
 
 /// Asks to confirm, then logs this period's payment and moves the bill on.
 Future<void> payBill(BuildContext context, WidgetRef ref, Bill bill) async {
@@ -37,25 +38,34 @@ Future<void> payBill(BuildContext context, WidgetRef ref, Bill bill) async {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Mark ${bill.title} as paid?', style: Theme.of(sheet).textTheme.titleMedium),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
                         bill.dueLabel(),
-                        style: TextStyle(color: bill.isOverdue() ? Theme.of(sheet).colorScheme.error : p.muted, fontSize: 12.5),
+                        style: TextStyle(color: bill.isOverdue() ? Theme.of(sheet).colorScheme.error : p.muted, fontSize: TextSize.caption),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Text(
               '${peso(bill.amount)} will be logged as an expense today${wallet == null ? '' : ' from ${wallet.name}'}, and the next one will be due '
               '${bill.isWeekly ? 'in a week' : 'next month'}.',
               style: TextStyle(color: p.muted, height: 1.4),
             ),
-            const SizedBox(height: 18),
-            FilledButton(onPressed: () => Navigator.pop(sheet, true), child: Text('Paid ${peso(bill.amount)}')),
-            TextButton(onPressed: () => Navigator.pop(sheet, false), child: const Text('Not yet')),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(onPressed: () => Navigator.pop(sheet, false), child: const Text('Not yet')),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(onPressed: () => Navigator.pop(sheet, true), child: Text('Paid ${peso(bill.amount)}')),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -106,7 +116,7 @@ class BillRow extends StatelessWidget {
     final overdue = bill.isOverdue();
     final due = bill.daysUntilDue() <= 2;
     final chip = Container(
-      padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10, vertical: compact ? 2 : 3),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12, vertical: compact ? 4 : 4),
       decoration: BoxDecoration(color: Pastel.peach.background(p), borderRadius: BorderRadius.circular(20)),
       child: Text(
         hideAmount ? '₱••••' : peso(bill.amount),
@@ -117,7 +127,7 @@ class BillRow extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: compact ? 6 : 10),
+        padding: EdgeInsets.symmetric(vertical: compact ? 8 : 12),
         child: Row(
           children: [
             CategoryIcon(bill.category, size: compact ? 34 : 44),
@@ -132,7 +142,7 @@ class BillRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: compact ? 13 : null),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
                     compact ? bill.dueLabel() : '${bill.dueLabel()} · ${bill.isWeekly ? 'Weekly' : 'Monthly'}',
                     maxLines: 1,
@@ -147,7 +157,7 @@ class BillRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (!compact) ...[const SizedBox(width: 6), chip],
+            if (!compact) ...[const SizedBox(width: 8), chip],
             ?trailing,
           ],
         ),
@@ -206,7 +216,7 @@ class BillsSection extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 4),
           child: Text(
             'Add rent, subscriptions and utilities. They show up on Home before they are due, and one tap logs the payment.',
-            style: TextStyle(color: p.muted, fontSize: 12.5, height: 1.4),
+            style: TextStyle(color: p.muted, fontSize: TextSize.caption, height: 1.4),
           ),
         ),
         AsyncData(:final value) => Column(
@@ -313,7 +323,6 @@ class _BillEditorState extends ConsumerState<BillEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pn;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -361,10 +370,10 @@ class _BillEditorState extends ConsumerState<BillEditor> {
               ),
             ),
             WalletDropdown(label: 'Paid from', value: _walletId, onChanged: (id) => setState(() => _walletId = id)),
-            SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              title: const Text('Split with partner'),
-              subtitle: Text('Counts toward your shared budget', style: TextStyle(color: p.muted, fontSize: 12)),
+            NestSwitchRow(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              title: 'Split with partner',
+              subtitle: 'Counts toward your shared budget',
               value: _split,
               onChanged: (v) => setState(() => _split = v),
             ),

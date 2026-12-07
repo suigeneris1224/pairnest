@@ -8,6 +8,7 @@ import '../../core/mascot/mascot.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
 import '../../data/providers.dart';
+import '../../core/theme/tokens.dart';
 
 /// "Make it yours" — first-run theme picker.
 class ThemeSelectScreen extends ConsumerStatefulWidget {
@@ -69,7 +70,7 @@ class _ThemeSelectScreenState extends ConsumerState<ThemeSelectScreen> {
                 Text(
                   'Your partner will see the same theme.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: p.muted, fontSize: 12),
+                  style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                 ),
                 const SizedBox(height: 12),
                 FilledButton(onPressed: _busy ? null : _continue, child: const Text('Continue')),
@@ -94,7 +95,7 @@ class PaletteGrid extends StatelessWidget {
       crossAxisCount: 2,
       mainAxisSpacing: 14,
       crossAxisSpacing: 14,
-      childAspectRatio: 1.15,
+      childAspectRatio: 1.05,
       children: [
         for (final palette in allPalettes)
           PaletteCard(palette: palette, selected: palette.id == selectedId, onTap: () => onSelect(palette.id)),
@@ -124,7 +125,7 @@ class PaletteCard extends StatelessWidget {
           child: AnimatedContainer(
             duration: Motion.fast,
             curve: Motion.curve,
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: tint.withValues(alpha: palette.isDark ? 1 : 0.7),
               borderRadius: BorderRadius.circular(22),
@@ -146,8 +147,11 @@ class PaletteCard extends StatelessWidget {
                   palette.name,
                   style: TextStyle(fontWeight: FontWeight.w700, color: palette.text),
                 ),
-                const SizedBox(height: 2),
-                Text(palette.tagline, style: TextStyle(fontSize: 12, color: palette.muted)),
+                const SizedBox(height: 4),
+                Text(
+                  palette.tagline,
+                  style: TextStyle(fontSize: TextSize.caption, color: palette.muted),
+                ),
               ],
             ),
           ),

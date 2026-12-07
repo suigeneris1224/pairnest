@@ -45,13 +45,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   /// The last list shown, kept on screen (dimmed) while the next period loads.
   List<Txn>? _lastShown;
 
-  /// -1 going back a month, 1 going forward: which way the label slides.
-  int _direction = 0;
-
-  void _shiftMonth(int by) => setState(() {
-    _direction = by;
-    _month = DateTime(_month.year, _month.month + by);
-  });
+  void _shiftMonth(int by) => setState(() => _month = DateTime(_month.year, _month.month + by));
 
   @override
   void didUpdateWidget(ActivityScreen old) {
@@ -164,57 +158,42 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: range == null
-                          ? [
-                              IconButton(
-                                tooltip: 'Previous month',
-                                icon: const Icon(AppIcons.chevronLeft),
-                                onPressed: () => _shiftMonth(-1),
-                              ),
-                              Flexible(
-                                child: ClipRect(
-                                  child: AnimatedSwap(
-                                    swapKey: _month,
-                                    direction: _direction,
-                                    child: Text(
-                                      monthLabel(_month),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontWeight: FontWeight.w700),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Next month',
-                                icon: const Icon(AppIcons.chevronRight),
-                                onPressed: () => _shiftMonth(1),
-                              ),
-                              IconButton(
-                                tooltip: 'Pick dates',
-                                visualDensity: VisualDensity.compact,
-                                icon: const Icon(AppIcons.dateRange),
-                                onPressed: _pickRange,
-                              ),
-                              IconButton(
-                                tooltip: 'Monthly recap',
-                                visualDensity: VisualDensity.compact,
-                                icon: const Icon(AppIcons.sparkle),
-                                onPressed: () => context.go('/home/recap?month=${monthKey(_month)}'),
-                              ),
-                            ]
-                          : [
-                              IconButton(tooltip: 'Pick dates', icon: const Icon(AppIcons.dateRange), onPressed: _pickRange),
-                              Text(_rangeLabel(range), style: const TextStyle(fontWeight: FontWeight.w700)),
-                              IconButton(
-                                tooltip: 'Back to months',
-                                icon: const Icon(AppIcons.close),
-                                onPressed: () => setState(() => _range = null),
-                              ),
-                            ],
-                    ),
+                    if (range == null)
+                      MonthSwitcher(
+                        month: _month,
+                        onShift: _shiftMonth,
+                        trailing: [
+                          RoundIconButton(icon: AppIcons.dateRange, tooltip: 'Pick dates', onPressed: _pickRange),
+                          RoundIconButton(
+                            icon: AppIcons.sparkle,
+                            tooltip: 'Monthly recap',
+                            onPressed: () => context.go('/home/recap?month=${monthKey(_month)}'),
+                          ),
+                        ],
+                      )
+                    else
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          RoundIconButton(icon: AppIcons.dateRange, tooltip: 'Pick dates', onPressed: _pickRange),
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: Text(
+                              _rangeLabel(range),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            tooltip: 'Back to months',
+                            icon: const Icon(AppIcons.close),
+                            onPressed: () => setState(() => _range = null),
+                          ),
+                        ],
+                      ),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
                         Expanded(
@@ -383,24 +362,24 @@ class _GroupedListState extends State<_GroupedList> {
                   Expanded(child: _HeroFigure('Money out', expense, AppIcons.moneyOut)),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               HeroProgress(income <= 0 ? (expense > 0 ? 1 : 0) : expense / income),
               const SizedBox(height: 8),
               Text(
                 income >= expense
                     ? '${peso(income - expense)} left over ${filtered ? 'in these results' : 'this month'}'
                     : '${peso(expense - income)} more out than in',
-                style: const TextStyle(color: NestColors.onHeroSoft, fontSize: 12.5),
+                style: const TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.caption),
               ),
             ],
           ),
         ),
       ),
       () => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+        padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
         child: Text(
           '${txns.length} ${txns.length == 1 ? 'transaction' : 'transactions'} · ${peso(expense)} out',
-          style: TextStyle(color: p.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+          style: TextStyle(color: p.muted, fontSize: TextSize.caption, fontWeight: FontWeight.w600),
         ),
       ),
       for (final (i, entry) in days.indexed)
@@ -410,10 +389,10 @@ class _GroupedListState extends State<_GroupedList> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 18, 0, 6),
+              padding: const EdgeInsets.fromLTRB(4, 16, 0, 8),
               child: Text(
                 entry.key,
-                style: TextStyle(color: p.muted, fontWeight: FontWeight.w600, fontSize: 12),
+                style: TextStyle(color: p.muted, fontWeight: FontWeight.w600, fontSize: TextSize.caption),
               ),
             ),
             FadeSlideIn(
@@ -430,11 +409,7 @@ class _GroupedListState extends State<_GroupedList> {
                         enabled: !t.isRelease,
                         onDelete: () => widget.onDelete(t),
                         child: Builder(
-                          builder: (row) => TxnTile(
-                            t,
-                            walletName: walletNames[t.walletId],
-                            onTap: () => widget.onEdit(t, _originOf(row)),
-                          ),
+                          builder: (row) => TxnTile(t, walletName: walletNames[t.walletId], onTap: () => widget.onEdit(t, _originOf(row))),
                         ),
                       ),
                   ],
@@ -448,7 +423,7 @@ class _GroupedListState extends State<_GroupedList> {
         child: Text(
           'Tap to edit · swipe left to delete',
           textAlign: TextAlign.center,
-          style: TextStyle(color: p.muted, fontSize: 12),
+          style: TextStyle(color: p.muted, fontSize: TextSize.caption),
         ),
       ),
     ];
@@ -532,13 +507,16 @@ class _HeroFigure extends StatelessWidget {
           children: [
             Icon(icon, size: 14, color: NestColors.onHeroSoft),
             const SizedBox(width: 4),
-            Text(label, style: const TextStyle(color: NestColors.onHeroSoft, fontSize: 12.5)),
+            Text(
+              label,
+              style: const TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.caption),
+            ),
           ],
         ),
         const SizedBox(height: 4),
         AnimatedAmount(
           value,
-          style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+          style: const TextStyle(color: Colors.white, fontSize: TextSize.headline, fontWeight: FontWeight.w800),
         ),
       ],
     );
@@ -619,7 +597,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
       padding: const EdgeInsets.only(top: 16, bottom: 8),
       child: Text(
         text,
-        style: TextStyle(color: p.muted, fontWeight: FontWeight.w700, fontSize: 12.5),
+        style: TextStyle(color: p.muted, fontWeight: FontWeight.w700, fontSize: TextSize.caption),
       ),
     );
 

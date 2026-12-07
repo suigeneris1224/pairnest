@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
+import '../../core/theme/tokens.dart';
 
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.shell});
@@ -28,7 +29,7 @@ class MainShell extends StatelessWidget {
       body: shell,
       bottomNavigationBar: SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: Container(
           height: 66,
           decoration: BoxDecoration(
@@ -85,24 +86,36 @@ class _NavItem extends StatelessWidget {
       label: label,
       child: InkResponse(
         onTap: onTap,
+        radius: 32,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AnimatedScale(
-              scale: selected && !Motion.reduced(context) ? 1.08 : 1,
-              duration: Motion.medium,
+            // A soft pill grows behind the active icon.
+            AnimatedContainer(
+              duration: Motion.durationOf(context, Motion.medium),
               curve: Motion.spring,
-              child: AnimatedSwitcher(
-                duration: Motion.fast,
-                child: Icon(selected ? activeIcon : icon, key: ValueKey(selected), color: color, size: 24),
+              width: selected ? 56 : 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: selected ? p.soft.withValues(alpha: p.isDark ? 1 : 0.9) : p.soft.withValues(alpha: 0),
+                borderRadius: BorderRadius.circular(Radii.pill),
+              ),
+              child: AnimatedScale(
+                scale: selected && !Motion.reduced(context) ? 1.06 : 1,
+                duration: Motion.medium,
+                curve: Motion.spring,
+                child: AnimatedSwitcher(
+                  duration: Motion.fast,
+                  child: Icon(selected ? activeIcon : icon, key: ValueKey(selected), color: color, size: 22),
+                ),
               ),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 4),
             ExcludeSemantics(
               child: AnimatedDefaultTextStyle(
                 duration: Motion.durationOf(context, Motion.fast),
-                style: TextStyle(fontSize: 11, color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
-                child: Text(label),
+                style: TextStyle(fontSize: TextSize.caption, color: color, fontWeight: selected ? FontWeight.w800 : FontWeight.w600),
+                child: Text(label, maxLines: 1, overflow: TextOverflow.fade, softWrap: false),
               ),
             ),
           ],

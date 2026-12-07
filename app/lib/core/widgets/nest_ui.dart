@@ -82,7 +82,7 @@ class _BackdropPainter extends CustomPainter {
 
 /// The deep-green gradient card used for each page's headline numbers.
 class HeroCard extends StatelessWidget {
-  const HeroCard({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 20), this.tint});
+  const HeroCard({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 20), this.tint});
 
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -93,7 +93,7 @@ class HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pn;
-    final base = tint ?? (p.isDark ? const Color(0xFF2E3D63) : p.primaryDeep);
+    final base = tint ?? (p.isDark ? NestColors.heroInk : p.primaryDeep);
     final radius = BorderRadius.circular(Radii.hero);
     return Container(
       decoration: BoxDecoration(
@@ -171,20 +171,20 @@ class HeroPill extends StatelessWidget {
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[Icon(icon, size: 16, color: Colors.white), const SizedBox(width: 6)],
+              if (icon != null) ...[Icon(icon, size: 16, color: Colors.white), const SizedBox(width: 8)],
               Flexible(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                  style: const TextStyle(color: Colors.white, fontSize: TextSize.caption, fontWeight: FontWeight.w600),
                 ),
               ),
-              if (trailing != null) ...[const SizedBox(width: 2), Icon(trailing, size: 18, color: Colors.white)],
+              if (trailing != null) ...[const SizedBox(width: 4), Icon(trailing, size: 18, color: Colors.white)],
             ],
           ),
         ),
@@ -298,7 +298,7 @@ class _ActionTileState extends State<ActionTile> {
           HapticFeedback.selectionClick();
           widget.onTap();
         },
-        padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
+        padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
         child: Column(
           children: [
             AnimatedScale(
@@ -310,7 +310,11 @@ class _ActionTileState extends State<ActionTile> {
             const SizedBox(height: 8),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(widget.label, maxLines: 1, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                style: const TextStyle(fontSize: TextSize.caption, fontWeight: FontWeight.w600),
+              ),
             ),
           ],
         ),
@@ -330,7 +334,7 @@ class SectionCard extends StatelessWidget {
     this.onAction,
     this.actionIcon,
     this.color,
-    this.padding = const EdgeInsets.fromLTRB(16, 14, 16, 16),
+    this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 16),
   });
 
   final String title;
@@ -386,7 +390,11 @@ class SectionCard extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (!compact) Text(action, style: TextStyle(color: p.muted, fontSize: 12)),
+                            if (!compact)
+                              Text(
+                                action,
+                                style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                              ),
                             Icon(AppIcons.chevronRight, size: 18, color: p.muted),
                           ],
                         ),
@@ -499,7 +507,10 @@ class _SpendingDonutState extends State<SpendingDonut> {
                       ? Text('₱••••', style: Theme.of(context).textTheme.titleMedium)
                       : AnimatedAmount(total, style: Theme.of(context).textTheme.titleMedium),
                 ),
-                Text('spent', style: TextStyle(color: p.muted, fontSize: 11)),
+                Text(
+                  'spent',
+                  style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                ),
               ],
             ),
           ],
@@ -514,7 +525,7 @@ class _SpendingDonutState extends State<SpendingDonut> {
             key: ValueKey(e.key),
             index: i,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
                   CircleAvatar(radius: 5, backgroundColor: categoryStyle(e.key).color),
@@ -526,20 +537,23 @@ class _SpendingDonutState extends State<SpendingDonut> {
                       compact ? (categoryStyle(e.key).short ?? categoryStyle(e.key).label) : categoryStyle(e.key).label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5),
+                      style: const TextStyle(fontSize: TextSize.caption),
                     ),
                   ),
                   AnimatedSwap(
                     swapKey: hideAmounts,
                     alignment: Alignment.centerRight,
-                    child: Text(hideAmounts ? '₱••••' : peso(e.value), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    child: Text(
+                      hideAmounts ? '₱••••' : peso(e.value),
+                      style: const TextStyle(fontSize: TextSize.caption, fontWeight: FontWeight.w600),
+                    ),
                   ),
                   SizedBox(
                     width: 38,
                     child: Text(
                       '${(e.value / total * 100).round()}%',
                       textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 11.5, color: p.muted),
+                      style: TextStyle(fontSize: TextSize.caption, color: p.muted),
                     ),
                   ),
                 ],
@@ -587,11 +601,17 @@ class SceneBanner extends StatelessWidget {
       child: SizedBox(
         height: height,
         width: double.infinity,
+        // Both children fill the banner: a CustomPaint without a child would
+        // otherwise size itself to nothing inside the switcher's Stack.
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
+          layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
           child: photo == null
-              ? CustomPaint(key: ValueKey(kind), painter: _ScenePainter(kind, p.primary, p.isDark))
-              : Image.memory(photo!, key: ObjectKey(photo), fit: BoxFit.cover, width: double.infinity, height: height, gaplessPlayback: true),
+              ? SizedBox.expand(
+                  key: ValueKey(kind),
+                  child: CustomPaint(painter: _ScenePainter(kind, p.primary, p.isDark)),
+                )
+              : Image.memory(photo!, key: ObjectKey(photo), fit: BoxFit.cover, gaplessPlayback: true),
         ),
       ),
     );
@@ -1147,12 +1167,12 @@ class QuoteCard extends StatelessWidget {
     final quote = _quotes[(d.difference(DateTime(d.year)).inDays) % _quotes.length];
     final text = Text(
       '“$quote”',
-      style: TextStyle(fontSize: 12.5, height: 1.4, color: p.text, fontStyle: FontStyle.italic),
+      style: TextStyle(fontSize: TextSize.caption, height: 1.4, color: p.text, fontStyle: FontStyle.italic),
     );
     final heart = Icon(AppIcons.heart, size: 14, color: p.primary);
     return PairnestCard(
       color: Color.lerp(p.surface, p.accent, p.isDark ? 0.05 : 0.08),
-      padding: const EdgeInsets.fromLTRB(10, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
       child: LayoutBuilder(
         // Narrow (beside another card): the bird sits above the quote so words don't break.
         builder: (context, c) => c.maxWidth < 190
@@ -1163,7 +1183,7 @@ class QuoteCard extends StatelessWidget {
                   MascotBird(size: 44, color: p.birdB),
                   const SizedBox(height: 8),
                   text,
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   heart,
                 ],
               )
@@ -1219,14 +1239,14 @@ class EmptyState extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(color: p.heading),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(
                       message,
                       textAlign: TextAlign.center,
                       style: TextStyle(color: p.muted, height: 1.4),
                     ),
                     if (actionLabel != null && onAction != null) ...[
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
                       FilledButton.tonal(onPressed: onAction, child: Text(actionLabel!)),
                     ],
                     const SizedBox(height: 24),
@@ -1328,7 +1348,7 @@ class SkeletonList extends StatelessWidget {
       child: Row(
         children: [
           Skeleton(width: 40, height: 40, radius: 20),
-          SizedBox(width: 14),
+          SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1348,13 +1368,13 @@ class SkeletonList extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           padding: padding,
           children: [
-            if (hero) ...[const Skeleton(height: 150, radius: 24), const SizedBox(height: 18)],
+            if (hero) ...[const Skeleton(height: 150, radius: 24), const SizedBox(height: 16)],
             for (var i = 0; i < cards; i++) ...[
               PairnestCard(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Column(children: [row(), row()]),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
             ],
           ],
         ),
@@ -1463,10 +1483,10 @@ class _WalletCardState extends State<WalletCard> {
 
   Widget _face(BuildContext context) {
     final p = context.pn;
-    final base = widget.colors?[1] ?? (p.isDark ? const Color(0xFF2E3D63) : p.primaryDeep);
+    final base = widget.colors?[1] ?? (p.isDark ? NestColors.heroInk : p.primaryDeep);
     final stops = widget.colors ?? [Color.lerp(base, Colors.white, 0.14)!, base, _darken(base, 0.28)];
     final radius = BorderRadius.circular(22);
-    const soft = TextStyle(color: NestColors.onHeroSoft, fontSize: 11.5, letterSpacing: 1.6, fontWeight: FontWeight.w600);
+    const soft = TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.caption, letterSpacing: 1.6, fontWeight: FontWeight.w600);
 
     return GestureDetector(
       onTap: widget.onTap,
@@ -1515,7 +1535,7 @@ class _WalletCardState extends State<WalletCard> {
                                 widget.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.2),
+                                style: const TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w700, letterSpacing: 0.2),
                               ),
                             ),
                             if (widget.trailing != null) ...[
@@ -1533,7 +1553,7 @@ class _WalletCardState extends State<WalletCard> {
                                   height: widget.dense ? 22 : 27,
                                   child: const CustomPaint(painter: _ChipPainter()),
                                 ),
-                                const SizedBox(width: 10),
+                                const SizedBox(width: 12),
                                 Icon(AppIcons.contactless, size: widget.dense ? 19 : 22, color: Colors.white.withValues(alpha: 0.85)),
                               ],
                             ),
@@ -1548,8 +1568,8 @@ class _WalletCardState extends State<WalletCard> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (widget.number.isNotEmpty) ...[
-                                    Text('•••• ${widget.number}', style: soft.copyWith(fontSize: 11, letterSpacing: 2)),
-                                    const SizedBox(height: 2),
+                                    Text('•••• ${widget.number}', style: soft.copyWith(fontSize: TextSize.caption, letterSpacing: 2)),
+                                    const SizedBox(height: 4),
                                   ],
                                   Text(
                                     widget.holder,
@@ -1671,7 +1691,7 @@ class _Strip extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pn;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
         color: p.surface,
         borderRadius: BorderRadius.circular(20),

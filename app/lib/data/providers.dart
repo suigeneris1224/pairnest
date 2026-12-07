@@ -117,6 +117,11 @@ class SessionNotifier extends AsyncNotifier<Me?> {
     signedOut();
   }
 
+  Future<void> deleteAccount(String recoveryKey) async {
+    await _repo.deleteAccount(recoveryKey);
+    signedOut();
+  }
+
   /// Forgets everything the account loaded or remembered on this phone, so
   /// whoever signs in next starts clean. This phone's own choices (theme,
   /// hidden amounts) stay.

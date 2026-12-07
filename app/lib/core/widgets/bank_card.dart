@@ -7,6 +7,7 @@ import '../format.dart';
 import '../theme/app_icons.dart';
 import 'nest_ui.dart';
 import 'wallet_brands.dart';
+import '../theme/tokens.dart';
 
 /// "₱4,200", "₱3,200 owed" on a credit card, or "Balance private".
 String walletBalanceText(Wallet w, {bool hide = false}) {
@@ -53,8 +54,8 @@ class BankCard extends ConsumerWidget {
     final brand = brandOf(wallet.provider);
     final me = ref.watch(meProvider);
     final bool hidden = hide ?? ref.watch(hideAmountsProvider);
-    const soft = TextStyle(color: Color(0xDDFFFFFF), fontSize: 12.5);
-    final big = Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 30, height: 1.1);
+    const soft = TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.caption);
+    final big = Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: TextSize.display, height: 1.1);
     final mine = wallet.ownerId == me.user.id;
 
     return Semantics(
@@ -81,13 +82,13 @@ class BankCard extends ConsumerWidget {
                   : '${brand.name} · ${walletKinds[wallet.kind] ?? ''}',
               style: soft,
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
                 walletBalanceText(wallet, hide: hidden),
-                style: wallet.balance == null ? big?.copyWith(fontSize: 20, color: const Color(0xDDFFFFFF)) : big,
+                style: wallet.balance == null ? big?.copyWith(fontSize: TextSize.headline, color: NestColors.onHeroSoft) : big,
               ),
             ),
           ],
@@ -105,7 +106,7 @@ class _Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: 0.18),
       borderRadius: BorderRadius.circular(20),
@@ -117,7 +118,7 @@ class _Tag extends StatelessWidget {
         if (icon != null) ...[Icon(icon, size: 12, color: Colors.white), const SizedBox(width: 4)],
         Text(
           label,
-          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+          style: const TextStyle(color: Colors.white, fontSize: TextSize.caption, fontWeight: FontWeight.w600),
         ),
       ],
     ),
@@ -131,7 +132,7 @@ class MiniWalletCard extends ConsumerWidget {
   final Wallet wallet;
   final VoidCallback? onTap;
 
-  static const size = Size(132, 80);
+  static const size = Size(136, 88);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -157,7 +158,7 @@ class MiniWalletCard extends ConsumerWidget {
               children: [
                 if (brand.accent != null) Positioned(top: 0, left: 0, right: 0, height: 3, child: ColoredBox(color: brand.accent!)),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -168,7 +169,7 @@ class MiniWalletCard extends ConsumerWidget {
                               wallet.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5),
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: TextSize.caption),
                             ),
                           ),
                           if (wallet.isShared) const Icon(AppIcons.heartFill, size: 12, color: Colors.white),
@@ -180,11 +181,18 @@ class MiniWalletCard extends ConsumerWidget {
                         alignment: Alignment.centerLeft,
                         child: Text(
                           walletBalanceText(wallet, hide: hide),
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: wallet.balance == null ? 11.5 : 15),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: wallet.balance == null ? TextSize.caption : TextSize.title,
+                          ),
                         ),
                       ),
                       if (wallet.last4 != null)
-                        Text('•••• ${wallet.last4}', style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 10, letterSpacing: 1.2)),
+                        Text(
+                          '•••• ${wallet.last4}',
+                          style: const TextStyle(color: NestColors.onHeroFaint, fontSize: TextSize.caption, letterSpacing: 1.2),
+                        ),
                     ],
                   ),
                 ),

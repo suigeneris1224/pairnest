@@ -5,16 +5,24 @@ double _num(Object? v) => v == null ? 0 : (v is num ? v.toDouble() : double.pars
 DateTime? _date(Object? v) => v == null ? null : DateTime.parse(v.toString()).toLocal();
 
 class Member {
-  const Member({required this.id, required this.name, this.avatarVersion});
+  const Member({required this.id, required this.name, this.avatarVersion, this.deleted = false});
 
-  factory Member.fromJson(Map<String, dynamic> j) =>
-      Member(id: j['id'] as int, name: j['name'] as String, avatarVersion: (j['avatar_version'] as num?)?.toInt());
+  factory Member.fromJson(Map<String, dynamic> j) => Member(
+    id: j['id'] as int,
+    name: j['name'] as String,
+    avatarVersion: (j['avatar_version'] as num?)?.toInt(),
+    deleted: j['deleted'] == true,
+  );
 
   final int id;
   final String name;
 
   /// Changes whenever their profile photo does; null when they have none.
   final int? avatarVersion;
+
+  /// They deleted their account; the server calls them "Former partner".
+  /// Their shared history stays, but nothing new can be logged for them.
+  final bool deleted;
 }
 
 /// Onboarding answers. Only the name is required; everything here is optional.
@@ -96,8 +104,12 @@ class Me {
     return null;
   }
 
+  /// The partner, unless they've deleted their account.
+  Member? get activePartner => partner?.deleted == true ? null : partner;
+
   /// "Alex & Sam"; uses the partner's name from onboarding until they join.
   String get coupleNames {
+    if (partner?.deleted == true) return user.name;
     final other = partner?.name ?? partnerName;
     return other == null ? user.name : '${user.name} & $other';
   }

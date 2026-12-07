@@ -13,6 +13,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../bills/bills.dart';
 import '../paydays/paydays.dart';
+import '../../core/theme/tokens.dart';
 
 class BudgetsScreen extends ConsumerStatefulWidget {
   const BudgetsScreen({super.key});
@@ -51,13 +52,9 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                   onPressed: budget.hasValue ? () => _edit(budget.requireValue) : null,
                 ),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(tooltip: 'Previous month', icon: const Icon(AppIcons.chevronLeft), onPressed: () => _shift(-1)),
-                  Text(monthLabel(_month), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  IconButton(tooltip: 'Next month', icon: const Icon(AppIcons.chevronRight), onPressed: () => _shift(1)),
-                ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: MonthSwitcher(month: _month, onShift: _shift),
               ),
               Expanded(
                 child: switch (budget) {
@@ -87,9 +84,9 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 16),
                               const FadeSlideIn(index: 1, child: BillsSection()),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 16),
                               const FadeSlideIn(index: 2, child: PaydaysSection()),
                             ],
                           )
@@ -107,17 +104,17 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                                           _Figure(
                                             'Remaining',
                                             value.remaining,
-                                            value.remaining < 0 ? const Color(0xFFFFC2B8) : Colors.white,
+                                            value.remaining < 0 ? NestColors.overBudgetOnHero : Colors.white,
                                           ),
                                         ],
                                       ),
-                                      const SizedBox(height: 14),
+                                      const SizedBox(height: 16),
                                       HeroProgress(value.ratio),
                                     ],
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 16),
                               FadeSlideIn(
                                 index: 1,
                                 child: SectionCard(
@@ -126,15 +123,16 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                                   child: SpendingDonut(spending: _spending(ref.watch(transactionsProvider((_month, ''))).value)),
                                 ),
                               ),
-                              const SizedBox(height: 14),
-                              FadeSlideIn(index: 2, child: const BillsSection()),
-                              const SizedBox(height: 14),
-                              FadeSlideIn(index: 3, child: const PaydaysSection()),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 16),
+                              // The month's category limits first, then what's coming in and going out.
                               for (final (i, line) in value.lines.indexed) ...[
-                                FadeSlideIn(index: i + 4, child: _LineCard(line)),
+                                FadeSlideIn(index: i + 2, child: _LineCard(line)),
                                 const SizedBox(height: 12),
                               ],
+                              const SizedBox(height: 4),
+                              FadeSlideIn(index: value.lines.length + 2, child: const BillsSection()),
+                              const SizedBox(height: 16),
+                              FadeSlideIn(index: value.lines.length + 3, child: const PaydaysSection()),
                             ],
                           ),
                   ),
@@ -173,14 +171,17 @@ class _Figure extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12)),
+          Text(
+            label,
+            style: const TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.caption),
+          ),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: AnimatedAmount(
               value,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color),
+              style: TextStyle(fontSize: TextSize.headline, fontWeight: FontWeight.w800, color: color),
             ),
           ),
         ],
@@ -202,7 +203,7 @@ class _LineCard extends StatelessWidget {
       child: Row(
         children: [
           CategoryIcon(line.category, size: 48),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,15 +216,18 @@ class _LineCard extends StatelessWidget {
                     Text(peso(line.spent), style: const TextStyle(fontWeight: FontWeight.w700)),
                   ],
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Row(
                   children: [
                     Expanded(
-                      child: Text('of ${peso(line.limit)}', style: TextStyle(color: p.muted, fontSize: 12)),
+                      child: Text(
+                        'of ${peso(line.limit)}',
+                        style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                      ),
                     ),
                     Text(
                       line.remaining >= 0 ? '${peso(line.remaining)} left' : '${peso(-line.remaining)} over',
-                      style: TextStyle(color: line.remaining >= 0 ? p.muted : const Color(0xFFD9534F), fontSize: 12),
+                      style: TextStyle(color: line.remaining >= 0 ? p.muted : NestColors.overBudget, fontSize: TextSize.caption),
                     ),
                   ],
                 ),
@@ -231,10 +235,10 @@ class _LineCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(child: SoftProgress(line.ratio, color: style.color)),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 12),
                     Text(
                       '${(line.ratio * 100).round()}%',
-                      style: TextStyle(fontSize: 12, color: p.muted, fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: TextSize.caption, color: p.muted, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -338,7 +342,7 @@ class _BudgetEditorState extends ConsumerState<_BudgetEditor> {
                   isDense: true,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
             ],
             const SizedBox(height: 8),
             FilledButton(onPressed: _busy ? null : _save, child: const Text('Save budget')),

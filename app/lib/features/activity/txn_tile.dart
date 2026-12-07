@@ -7,6 +7,7 @@ import '../../core/theme/palettes.dart';
 import '../../core/widgets/categories.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../data/models.dart';
+import '../../core/theme/tokens.dart';
 
 class TxnTile extends StatelessWidget {
   const TxnTile(this.txn, {super.key, this.onTap, this.walletName});
@@ -41,11 +42,11 @@ class TxnTile extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
             children: [
               txn.isMove ? const PastelIcon(AppIcons.move, tone: Pastel.sky, size: 44) : CategoryIcon(txn.category),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,7 +57,7 @@ class TxnTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
                       [
                         txn.isMove ? 'Moved between wallets' : style.label,
@@ -66,7 +67,7 @@ class TxnTile extends StatelessWidget {
                       ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: p.muted),
+                      style: TextStyle(fontSize: TextSize.caption, color: p.muted),
                     ),
                   ],
                 ),
@@ -79,8 +80,11 @@ class TxnTile extends StatelessWidget {
                     '$sign${peso(txn.amount)}',
                     style: TextStyle(fontWeight: FontWeight.w700, color: amountColor),
                   ),
-                  const SizedBox(height: 2),
-                  Text(shortDate(txn.occurredOn), style: TextStyle(fontSize: 12, color: p.muted)),
+                  const SizedBox(height: 4),
+                  Text(
+                    shortDate(txn.occurredOn),
+                    style: TextStyle(fontSize: TextSize.caption, color: p.muted),
+                  ),
                 ],
               ),
             ],

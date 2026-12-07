@@ -13,6 +13,7 @@ import '../../core/widgets/wallet_picker.dart';
 import '../../data/models.dart';
 import '../../data/payday_schedule.dart';
 import '../../data/providers.dart';
+import '../../core/theme/tokens.dart';
 
 double? _parseAmount(String text) {
   final v = double.tryParse(text.replaceAll(',', ''));
@@ -95,8 +96,11 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Did your ${widget.payday.title} come in?', style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: 2),
-                        Text(widget.payday.scheduleLabel, style: TextStyle(color: p.muted, fontSize: 12.5)),
+                        const SizedBox(height: 4),
+                        Text(
+                          widget.payday.scheduleLabel,
+                          style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                        ),
                       ],
                     ),
                   ),
@@ -115,14 +119,23 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                 widget.walletName == null
                     ? "It's logged as income today. Change the amount if this one was different."
                     : "It's logged as income in ${widget.walletName} today. Change the amount if this one was different.",
-                style: TextStyle(color: p.muted, fontSize: 12.5, height: 1.4),
+                style: TextStyle(color: p.muted, fontSize: TextSize.caption, height: 1.4),
               ),
-              const SizedBox(height: 18),
-              FilledButton(
-                onPressed: amount == null ? null : () => Navigator.pop(context, amount),
-                child: Text(amount == null ? 'Log it' : 'Log ${peso(amount)}'),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Not yet')),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: amount == null ? null : () => Navigator.pop(context, amount),
+                      child: Text(amount == null ? 'Log it' : 'Log ${peso(amount)}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+                ],
               ),
-              TextButton(onPressed: () => Navigator.pop(context), child: const Text('Not yet')),
             ],
           ),
         ),
@@ -158,11 +171,11 @@ class PaydayRow extends ConsumerWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
             MemberAvatar(userId: payday.userId, name: payday.userName, size: 44),
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,23 +186,27 @@ class PaydayRow extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
                     '${payday.daysUntil(now) < 0 ? payday.whenLabel(now) : 'Next ${shortDate(payday.nextOn)}'} · ${payday.scheduleLabel}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: soon ? p.heading : p.muted, fontWeight: soon ? FontWeight.w600 : FontWeight.w400),
+                    style: TextStyle(
+                      fontSize: TextSize.caption,
+                      color: soon ? p.heading : p.muted,
+                      fontWeight: soon ? FontWeight.w600 : FontWeight.w400,
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(color: Pastel.sky.background(p), borderRadius: BorderRadius.circular(20)),
               child: Text(
                 hide ? '₱••••' : peso(payday.amount),
-                style: TextStyle(fontSize: 12, color: Pastel.sky.foreground(p), fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: TextSize.caption, color: Pastel.sky.foreground(p), fontWeight: FontWeight.w700),
               ),
             ),
             ?trailing,
@@ -251,7 +268,7 @@ class PaydaysSection extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 4),
           child: Text(
             'Add your paydays and Pairnest will remind you to log them, and show what you can spend until then.',
-            style: TextStyle(color: p.muted, fontSize: 12.5, height: 1.4),
+            style: TextStyle(color: p.muted, fontSize: TextSize.caption, height: 1.4),
           ),
         ),
         AsyncData(:final value) => Column(
@@ -405,12 +422,12 @@ class _PaydayEditorState extends ConsumerState<PaydayEditor> {
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
               decoration: const InputDecoration(labelText: 'Usual take-home pay', prefixText: '₱ '),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Text(
               'How often',
-              style: TextStyle(color: p.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+              style: TextStyle(color: p.muted, fontSize: TextSize.caption, fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -424,7 +441,7 @@ class _PaydayEditorState extends ConsumerState<PaydayEditor> {
               Row(
                 children: [
                   Expanded(child: _day('First payday', _dayA, (v) => _dayA = v)),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(child: _day('Second payday', _dayB, (v) => _dayB = v)),
                 ],
               )
@@ -441,14 +458,17 @@ class _PaydayEditorState extends ConsumerState<PaydayEditor> {
               ),
             if (isByDay(_freq))
               Padding(
-                padding: const EdgeInsets.only(top: 6, left: 4),
-                child: Text('Short months use their last day.', style: TextStyle(color: p.muted, fontSize: 12)),
+                padding: const EdgeInsets.only(top: 8, left: 4),
+                child: Text(
+                  'Short months use their last day.',
+                  style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                ),
               ),
             WalletDropdown(label: 'Lands in', value: _walletId, onChanged: (id) => setState(() => _walletId = id)),
-            SwitchListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              title: const Text('Shared money'),
-              subtitle: Text('Counts toward what you have together', style: TextStyle(color: p.muted, fontSize: 12)),
+            NestSwitchRow(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              title: 'Shared money',
+              subtitle: 'Counts toward what you have together',
               value: _split,
               onChanged: (v) => setState(() => _split = v),
             ),

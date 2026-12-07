@@ -17,6 +17,7 @@ import '../../core/widgets/nest_ui.dart';
 import '../../core/widgets/wallet_picker.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../core/theme/tokens.dart';
 
 /// "Sam owes you ₱415" or "You owe Sam ₱415", from the signed-in user's side.
 String owesLabel(Owes owes, int meId, {bool hideAmount = false}) {
@@ -98,9 +99,9 @@ class SettleScreen extends ConsumerWidget {
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                       children: [
                         FadeSlideIn(child: _BalanceHero(value)),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         FadeSlideIn(index: 1, child: _WhoPaidCard(value)),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         FadeSlideIn(index: 2, child: _HistoryCard(value.settlements)),
                       ],
                     ),
@@ -127,8 +128,8 @@ class _BalanceHero extends ConsumerWidget {
     final meId = ref.watch(meProvider).user.id;
     final hide = ref.watch(hideAmountsProvider);
     final owes = balance.owes;
-    const soft = TextStyle(color: Color(0xDDFFFFFF), fontSize: 13, height: 1.35);
-    final big = Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 36, height: 1.1);
+    const soft = TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.body, height: 1.35);
+    final big = Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: TextSize.display, height: 1.1);
 
     if (owes == null) {
       return HeroCard(
@@ -140,8 +141,8 @@ class _BalanceHero extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text("You're all even", style: big?.copyWith(fontSize: 24)),
-                  const SizedBox(height: 6),
+                  Text("You're all even", style: big?.copyWith(fontSize: TextSize.headline)),
+                  const SizedBox(height: 8),
                   const Text('Nothing to settle. Nice teamwork!', style: soft),
                 ],
               ),
@@ -158,17 +159,17 @@ class _BalanceHero extends ConsumerWidget {
         children: [
           Text(
             iOwe ? 'You owe ${owes.to.name}' : '${owes.from.name} owes you',
-            style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
+            style: const TextStyle(color: Colors.white, fontSize: TextSize.title, fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(hide ? '₱••••' : peso(owes.amount), style: big),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           const Text('Split expenses shared 50/50, minus settle-ups.', style: soft),
           const SizedBox(height: 16),
           FilledButton.icon(
             style: FilledButton.styleFrom(
               backgroundColor: Colors.white,
-              foregroundColor: context.pn.isDark ? const Color(0xFF2E3D63) : context.pn.primaryDeep,
+              foregroundColor: context.pn.isDark ? NestColors.heroInk : context.pn.primaryDeep,
             ),
             onPressed: () => settleUp(context, ref, owes),
             icon: const Icon(AppIcons.settle, size: 20),
@@ -204,7 +205,7 @@ class _WhoPaidCard extends ConsumerWidget {
             Row(
               children: [
                 MemberAvatar(userId: m.id, name: m.name, size: 30),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(m.id == me.user.id ? '${m.name} (you)' : m.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                 ),
@@ -213,14 +214,14 @@ class _WhoPaidCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             SoftProgress(most == 0 ? 0 : m.paidThisMonth / most, color: memberColor(context, me.couple, m.id)),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
           ],
           if (balance.members.any((m) => m.toppedUpThisMonth > 0) || balance.sharedSpentThisMonth > 0) ...[
             Text(
               'Put into shared wallets',
-              style: TextStyle(color: p.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+              style: TextStyle(color: p.muted, fontSize: TextSize.caption, fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             for (final m in balance.members)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
@@ -236,13 +237,13 @@ class _WhoPaidCard extends ConsumerWidget {
             if (balance.sharedSpentThisMonth > 0)
               Text(
                 '${hide ? '₱••••' : peso(balance.sharedSpentThisMonth)} spent from shared wallets this month',
-                style: TextStyle(color: p.muted, fontSize: 12.5),
+                style: TextStyle(color: p.muted, fontSize: TextSize.caption),
               ),
             const SizedBox(height: 12),
           ],
           Text(
             "Split expenses are shared 50/50. Personal ones and spending from shared wallets don't count toward the balance.",
-            style: TextStyle(color: p.muted, fontSize: 12.5, height: 1.4),
+            style: TextStyle(color: p.muted, fontSize: TextSize.caption, height: 1.4),
           ),
         ],
       ),
@@ -298,12 +299,12 @@ class _HistoryCard extends ConsumerWidget {
                                     'Into ${s.toWalletName}',
                                   shortDate(s.settledOn),
                                 ].join(' · '),
-                                style: TextStyle(color: p.muted, fontSize: 12),
+                                style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                               ),
                               if ((s.fromId == meId ? s.fromWalletId : s.toWalletId) == null)
                                 Text(
                                   'Set your wallet',
-                                  style: TextStyle(color: p.primaryDeep, fontSize: 12, fontWeight: FontWeight.w600),
+                                  style: TextStyle(color: p.primaryDeep, fontSize: TextSize.caption, fontWeight: FontWeight.w600),
                                 ),
                             ],
                           ),
@@ -362,7 +363,10 @@ class _MyWalletSheetState extends State<_MyWalletSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetTitle(widget.paid ? 'Where it came from' : 'Where it landed'),
-          Text("Your side only. Your partner's wallets are theirs to track.", style: TextStyle(color: context.pn.muted, fontSize: 12.5)),
+          Text(
+            "Your side only. Your partner's wallets are theirs to track.",
+            style: TextStyle(color: context.pn.muted, fontSize: TextSize.caption),
+          ),
           WalletDropdown(
             label: widget.paid ? 'Paid from your wallet' : 'Received in your wallet',
             personalOnly: true,
@@ -370,9 +374,8 @@ class _MyWalletSheetState extends State<_MyWalletSheet> {
             value: _wallet,
             onChanged: (id) => setState(() => _wallet = id),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           FilledButton(onPressed: () => Navigator.pop(context, (walletId: _wallet)), child: const Text('Save')),
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         ],
       ),
     ),
@@ -450,13 +453,13 @@ class _SettleSheetState extends ConsumerState<_SettleSheet> {
                 children: [
                   _Person(owes.from, name(owes.from), memberColor(context, me.couple, owes.from.id)),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Icon(AppIcons.arrowRight, color: p.muted),
                   ),
                   _Person(owes.to, name(owes.to), memberColor(context, me.couple, owes.to.id)),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               TextField(
                 controller: _amount,
                 autofocus: false,
@@ -467,7 +470,10 @@ class _SettleSheetState extends ConsumerState<_SettleSheet> {
                 onSubmitted: (_) => _submit(),
               ),
               const SizedBox(height: 8),
-              Text('Paying part of it is fine. The rest stays on the balance.', style: TextStyle(color: p.muted, fontSize: 12.5)),
+              Text(
+                'Paying part of it is fine. The rest stays on the balance.',
+                style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+              ),
               // Only your side: your partner's wallets are theirs to track.
               if (owes.from.id == me.user.id)
                 WalletDropdown(
@@ -487,9 +493,8 @@ class _SettleSheetState extends ConsumerState<_SettleSheet> {
                   value: _toWallet,
                   onChanged: (id) => setState(() => _toWallet = id),
                 ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               FilledButton(onPressed: _submit, child: Text(v == null || v <= 0 ? 'Record payment' : 'Record ${peso(v)}')),
-              TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
             ],
           ),
         ),
@@ -509,7 +514,7 @@ class _Person extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       MemberAvatar(userId: member.id, name: member.name, size: 48),
-      const SizedBox(height: 6),
+      const SizedBox(height: 8),
       Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
     ],
   );
