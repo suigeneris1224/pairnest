@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/motion/motion.dart';
@@ -15,14 +16,28 @@ class PairnestApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Pairnest',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(palette, googleFonts: ref.watch(useGoogleFontsProvider)),
+      theme: buildTheme(palette, brandFonts: ref.watch(useBrandFontsProvider)),
       themeAnimationDuration: Motion.slow,
       themeAnimationCurve: Motion.curve,
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => _PhoneFrame(child: child!),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: _systemBars(palette.isDark),
+        child: _PhoneFrame(child: child!),
+      ),
     );
   }
 }
+
+/// Transparent status and navigation bars with icons that read on the
+/// palette's background (light icons on dark palettes).
+SystemUiOverlayStyle _systemBars(bool dark) => SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  systemNavigationBarColor: Colors.transparent,
+  systemNavigationBarContrastEnforced: false,
+  statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+  statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+  systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+);
 
 /// On wide (web/desktop) screens, keep the mobile layout in a centered column.
 class _PhoneFrame extends StatelessWidget {

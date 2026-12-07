@@ -38,7 +38,6 @@ dependencies:
   go_router: ^18.1.0
   dio: ^5.11.1
   flutter_secure_storage: ^11.2.0
-  google_fonts: ^9.0.0
   flutter_svg: ^2.3.0
   intl: ^0.20.3
   fl_chart: ^1.2.0
@@ -72,8 +71,27 @@ flutter:
   assets:
     - assets/brand/
 
-  # Phosphor Icons (MIT, see assets/fonts/phosphor/LICENSE), used via AppIcons.
+  # Inter and Nunito (SIL OFL, see assets/fonts/*/OFL.txt), bundled so the
+  # first launch never waits on the network or swaps fonts.
   fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/inter/Inter-Regular.ttf
+        - asset: assets/fonts/inter/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/inter/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/inter/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/inter/Inter-ExtraBold.ttf
+          weight: 800
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/nunito/Nunito-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/nunito/Nunito-ExtraBold.ttf
+          weight: 800
+  # Phosphor Icons (MIT, see assets/fonts/phosphor/LICENSE), used via AppIcons.
     - family: PhosphorRegular
       fonts:
         - asset: assets/fonts/phosphor/Phosphor-Regular.ttf

@@ -7,7 +7,7 @@ import 'package:pairnest/core/widgets/common.dart';
 import 'package:pairnest/core/widgets/nest_ui.dart';
 
 Widget _app(Widget child, {bool reducedMotion = false}) => MaterialApp(
-  theme: buildTheme(sagePalette, googleFonts: false),
+  theme: buildTheme(sagePalette, brandFonts: false),
   home: MediaQuery(
     data: MediaQueryData(disableAnimations: reducedMotion),
     child: Scaffold(body: Center(child: child)),

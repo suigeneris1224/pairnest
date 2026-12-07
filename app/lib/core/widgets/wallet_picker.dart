@@ -55,7 +55,7 @@ class WalletDropdown extends ConsumerWidget {
               child: Row(
                 children: [
                   BrandBadge(brandOf(w.provider), size: 24),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(child: Text(w.isShared ? '${w.name} · Ours' : w.name, overflow: TextOverflow.ellipsis)),
                 ],
               ),

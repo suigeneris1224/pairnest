@@ -36,8 +36,8 @@ final repositoryProvider = Provider<PairnestRepository>((ref) {
 /// Overridden in `main()` with the loaded instance.
 final prefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError());
 
-/// Lets tests skip network font loading.
-final useGoogleFontsProvider = Provider<bool>((ref) => true);
+/// Whether to use the bundled Inter/Nunito fonts (tests turn it off).
+final useBrandFontsProvider = Provider<bool>((ref) => true);
 
 class FlagNotifier extends Notifier<bool> {
   FlagNotifier(this.key);
@@ -114,6 +114,11 @@ class SessionNotifier extends AsyncNotifier<Me?> {
 
   Future<void> logout() async {
     await _repo.logout();
+    signedOut();
+  }
+
+  Future<void> deleteAccount(String recoveryKey) async {
+    await _repo.deleteAccount(recoveryKey);
     signedOut();
   }
 

@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -17,6 +16,7 @@ import '../../core/widgets/nest_ui.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import 'transfer.dart';
+import '../../core/theme/tokens.dart';
 
 class GoalsScreen extends ConsumerStatefulWidget {
   const GoalsScreen({super.key, this.openNew = false});
@@ -88,41 +88,15 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
   /// Choose, take or remove the goal's cover photo.
   Future<void> _changePhoto(Goal goal) async {
     final partner = ref.read(meProvider).partner?.name ?? 'your partner';
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      useRootNavigator: true,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SheetTitle('Cover photo for ${goal.name}'),
-            ListTile(
-              leading: const Icon(AppIcons.photos),
-              title: const Text('Choose photo'),
-              onTap: () => Navigator.pop(sheet, 'gallery'),
-            ),
-            if (!kIsWeb)
-              ListTile(
-                leading: const Icon(AppIcons.camera),
-                title: const Text('Take photo'),
-                onTap: () => Navigator.pop(sheet, 'camera'),
-              ),
-            if (goal.photoVersion != null)
-              ListTile(
-                leading: Icon(AppIcons.delete, color: Theme.of(sheet).colorScheme.error),
-                title: const Text('Remove photo'),
-                onTap: () => Navigator.pop(sheet, 'remove'),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Text(
-                'Only you and $partner can see it. Location data is removed.',
-                style: TextStyle(color: sheet.pn.muted, fontSize: 12.5),
-              ),
-            ),
-          ],
-        ),
-      ),
+    final choice = await showActionSheet<String>(
+      context,
+      title: 'Cover photo for ${goal.name}',
+      footer: 'Only you and $partner can see it. Location data is removed.',
+      actions: [
+        const SheetAction('gallery', icon: AppIcons.photos, label: 'Choose photo', tone: Pastel.sky),
+        if (!kIsWeb) const SheetAction('camera', icon: AppIcons.camera, label: 'Take photo', tone: Pastel.lavender),
+        if (goal.photoVersion != null) const SheetAction('remove', icon: AppIcons.delete, label: 'Remove photo', destructive: true),
+      ],
     );
     if (choice == null || !mounted) return;
 
@@ -142,6 +116,31 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     } catch (e) {
       if (mounted) showSnack(context, friendlyError(e));
     }
+  }
+
+  /// Edit, cover photo or cancel, from the card's ⋯ button.
+  Future<void> _options(Goal goal) async {
+    final action = await showActionSheet<VoidCallback>(
+      context,
+      title: goal.name,
+      actions: [
+        SheetAction(
+          () => _openSheet(_GoalEditor(existing: goal)),
+          icon: AppIcons.edit,
+          label: 'Edit goal',
+          tone: Pastel.sky,
+        ),
+        SheetAction(
+          () => _changePhoto(goal),
+          icon: AppIcons.photos,
+          label: 'Cover photo',
+          subtitle: goal.photoVersion == null ? 'Add a photo of what you are saving for' : 'Change or remove it',
+          tone: Pastel.lavender,
+        ),
+        SheetAction(() => _cancel(goal), icon: AppIcons.cancel, label: 'Cancel goal', destructive: true),
+      ],
+    );
+    if (mounted) action?.call();
   }
 
   Future<void> _restore(Goal goal) async {
@@ -175,17 +174,13 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
               PageHeader(
                 'Our Goals',
                 showBack: false,
-                trailing: IconButton(
-                  tooltip: 'New goal',
-                  icon: const Icon(AppIcons.add),
-                  onPressed: () => _openSheet(const _GoalEditor()),
-                ),
+                trailing: IconButton(tooltip: 'New goal', icon: const Icon(AppIcons.add), onPressed: () => _openSheet(const _GoalEditor())),
               ),
               Expanded(
                 child: switch (goals) {
                   AsyncData(:final value) =>
                     value.isEmpty
-                        ? RefreshIndicator(
+                        ? RefreshIndicator.adaptive(
                             onRefresh: () => ref.refresh(goalsProvider.future),
                             child: EmptyState(
                               title: 'Dream something together',
@@ -194,7 +189,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                               onAction: () => _openSheet(const _GoalEditor()),
                             ),
                           )
-                        : RefreshIndicator(
+                        : RefreshIndicator.adaptive(
                             onRefresh: () => ref.refresh(goalsProvider.future),
                             child: ListView(
                               padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -215,14 +210,17 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                                     child: _GoalCard(
                                       goal,
                                       onTap: () => openTransfer(context, ref, goal: goal),
-                                      onEdit: () => _openSheet(_GoalEditor(existing: goal)),
-                                      onPhoto: () => _changePhoto(goal),
-                                      onCancel: () => _cancel(goal),
+                                      onOptions: () => _options(goal),
                                     ),
                                   ),
-                                  const SizedBox(height: 14),
+                                  const SizedBox(height: 16),
                                 ],
-                                if (cancelled.isNotEmpty) _CancelledGoals(cancelled, onRestore: _restore),
+                                // Within thumb reach at the end of the list, as well as the header's +.
+                                FadeSlideIn(
+                                  index: active.length + 1,
+                                  child: _NewGoalCard(onTap: () => _openSheet(const _GoalEditor())),
+                                ),
+                                if (cancelled.isNotEmpty) ...[const SizedBox(height: 16), _CancelledGoals(cancelled, onRestore: _restore)],
                               ],
                             ),
                           ),
@@ -256,18 +254,18 @@ class _CancelledGoalsState extends State<_CancelledGoals> {
   Widget build(BuildContext context) {
     final p = context.pn;
     return PairnestCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
         children: [
           InkWell(
             onTap: () => setState(() => _open = !_open),
             borderRadius: BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
+              padding: const EdgeInsets.symmetric(vertical: 12),
               child: Row(
                 children: [
                   Icon(AppIcons.archive, size: 20, color: p.muted),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text('Cancelled goals (${widget.goals.length})', style: const TextStyle(fontWeight: FontWeight.w600)),
                   ),
@@ -308,7 +306,7 @@ class _CancelledGoalsState extends State<_CancelledGoals> {
                                         if (g.saved > 0) '${peso(g.saved)} released',
                                         if (g.cancelledAt != null) shortDate(g.cancelledAt!),
                                       ].join(' · '),
-                                      style: TextStyle(color: p.muted, fontSize: 12),
+                                      style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                                     ),
                                   ],
                                 ),
@@ -339,7 +337,7 @@ class _SavedTogether extends StatelessWidget {
     final saved = goals.fold<double>(0, (a, g) => a + g.saved);
     final target = goals.fold<double>(0, (a, g) => a + g.target);
     final ratio = target <= 0 ? 0.0 : saved / target;
-    const soft = TextStyle(color: Color(0xDDFFFFFF), fontSize: 13);
+    const soft = TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.body);
     return HeroCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,15 +349,18 @@ class _SavedTogether extends StatelessWidget {
                   'Saved together',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600),
                 ),
               ),
               HeroPill(label: '${goals.length} ${goals.length == 1 ? 'goal' : 'goals'}', trailing: null, icon: AppIcons.goalsFill),
             ],
           ),
-          const SizedBox(height: 6),
-          AnimatedAmount(saved, style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 32)),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
+          AnimatedAmount(
+            saved,
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: TextSize.display),
+          ),
+          const SizedBox(height: 16),
           HeroProgress(ratio),
           const SizedBox(height: 8),
           Text('${(ratio * 100).round()}% of ${peso(target)} across all goals', style: soft),
@@ -402,22 +403,22 @@ class GoalArt extends StatelessWidget {
 }
 
 class _GoalCard extends ConsumerWidget {
-  const _GoalCard(this.goal, {required this.onTap, required this.onEdit, required this.onPhoto, required this.onCancel});
+  const _GoalCard(this.goal, {required this.onTap, required this.onOptions});
 
   final Goal goal;
   final VoidCallback onTap;
-  final VoidCallback onEdit;
-  final VoidCallback onPhoto;
-  final VoidCallback onCancel;
+  final VoidCallback onOptions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.pn;
     final couple = ref.watch(meProvider).couple;
+    final now = ref.watch(nowProvider)();
     final contributors = [
       for (final m in couple?.members ?? const <Member>[])
         if (goal.contributorIds.contains(m.id)) m,
     ];
+    final reached = goal.saved >= goal.target;
 
     return PairnestCard(
       onTap: onTap,
@@ -425,100 +426,101 @@ class _GoalCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GoalBanner(goal: goal, height: 84),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Stack(
             children: [
-              PastelIcon(goalIcons[goal.icon] ?? AppIcons.starFill, tone: _toneFor(goal.icon), size: 44),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
+              GoalBanner(goal: goal, height: 96),
+              Positioned(top: 8, right: 8, child: _PercentBadge(goal.ratio, reached: reached)),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 0, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(goal.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                        ),
-                        PopupMenuButton<VoidCallback>(
-                          tooltip: 'Options for ${goal.name}',
-                          icon: Icon(AppIcons.more, color: p.muted),
-                          padding: EdgeInsets.zero,
-                          onSelected: (action) => action(),
-                          itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: onEdit,
-                              child: const ListTile(leading: Icon(AppIcons.edit), title: Text('Edit goal'), dense: true),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(goal.name, style: Theme.of(context).textTheme.titleMedium),
+                          if (goal.subtitle.isNotEmpty)
+                            Text(
+                              goal.subtitle,
+                              style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                             ),
-                            PopupMenuItem(
-                              value: onPhoto,
-                              child: const ListTile(leading: Icon(AppIcons.photos), title: Text('Cover photo'), dense: true),
-                            ),
-                            PopupMenuItem(
-                              value: onCancel,
-                              child: const ListTile(leading: Icon(AppIcons.cancel), title: Text('Cancel goal'), dense: true),
-                            ),
-                          ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    if (goal.subtitle.isNotEmpty) Text(goal.subtitle, style: TextStyle(color: p.muted, fontSize: 12)),
-                    const SizedBox(height: 8),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            peso(goal.saved),
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: p.primaryDeep),
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            ' / ${peso(goal.target)}',
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: p.muted, fontSize: 12),
-                          ),
-                        ),
-                        Text(
-                          '${(goal.ratio * 100).round()}%',
-                          style: TextStyle(color: p.muted, fontSize: 12, fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    SoftProgress(goal.ratio),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        if (goal.targetDate != null) ...[
-                          Icon(AppIcons.flagFill, size: 14, color: p.muted),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              'Target ${monthLabel(goal.targetDate!)}',
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: p.muted, fontSize: 12),
-                            ),
-                          ),
-                        ] else
-                          const Spacer(),
-                        if (contributors.isNotEmpty)
-                          CoupleAvatars(
-                            names: [for (final m in contributors) m.name],
-                            userIds: [for (final m in contributors) m.id],
-                            colors: [for (final m in contributors) memberColor(context, couple, m.id)],
-                            size: 26,
-                          ),
-                      ],
+                    IconButton(
+                      tooltip: 'Options for ${goal.name}',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(AppIcons.more, color: p.muted),
+                      onPressed: onOptions,
                     ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: peso(goal.saved),
+                                style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: p.primaryDeep),
+                              ),
+                              TextSpan(
+                                text: '  of ${peso(goal.target)}',
+                                style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (contributors.isNotEmpty)
+                        CoupleAvatars(
+                          names: [for (final m in contributors) m.name],
+                          userIds: [for (final m in contributors) m.id],
+                          colors: [for (final m in contributors) memberColor(context, couple, m.id)],
+                          size: 28,
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: SoftProgress(goal.ratio, color: reached ? NestColors.success : null),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(reached ? AppIcons.checkFill : AppIcons.flagFill, size: 16, color: reached ? NestColors.success : p.muted),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        goalPace(goal, now),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: reached ? NestColors.success : p.muted,
+                          fontSize: TextSize.caption,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -526,12 +528,97 @@ class _GoalCard extends ConsumerWidget {
   }
 }
 
-Pastel _toneFor(String icon) => switch (icon) {
-  'travel' || 'business' => Pastel.sky,
-  'home' || 'retire' => Pastel.peach,
-  'ring' || 'baby' => Pastel.lavender,
-  _ => Pastel.sage,
-};
+/// The next step for a goal: what to set aside each month to make its
+/// date, or simply what's left when it has none.
+String goalPace(Goal goal, DateTime now) {
+  final left = goal.target - goal.saved;
+  if (left <= 0) return 'Reached! Nicely done, you two';
+  final date = goal.targetDate;
+  if (date == null) return '${peso(left)} to go';
+  final months = (date.year - now.year) * 12 + date.month - now.month;
+  if (months <= 0) return '${peso(left)} to go · target was ${monthLabel(date)}';
+  return '${peso((left / months).ceil())}/mo to reach it by ${monthShort(date)}';
+}
+
+/// "42%" on a small frosted pill over the goal's banner.
+class _PercentBadge extends StatelessWidget {
+  const _PercentBadge(this.ratio, {required this.reached});
+
+  final double ratio;
+  final bool reached;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pn;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: reached ? NestColors.success : p.surface.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(Radii.pill),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 8, offset: const Offset(0, 2))],
+      ),
+      child: Text(
+        '${(ratio * 100).clamp(0, 999).round()}%',
+        style: TextStyle(
+          fontSize: TextSize.caption,
+          fontWeight: FontWeight.w800,
+          color: reached ? Colors.white : p.primaryDeep,
+          fontFeatures: tabular,
+        ),
+      ),
+    );
+  }
+}
+
+/// An outlined card at the end of the list that starts a new goal.
+class _NewGoalCard extends StatelessWidget {
+  const _NewGoalCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pn;
+    return PressScale(
+      child: Material(
+        color: p.soft.withValues(alpha: p.isDark ? 0.5 : 0.35),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.card),
+          side: BorderSide(color: p.primary.withValues(alpha: 0.5), width: 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                const PastelIcon(AppIcons.add, tone: Pastel.sage, size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Start a new goal',
+                        style: TextStyle(fontWeight: FontWeight.w800, color: p.heading),
+                      ),
+                      Text(
+                        'A trip, a home, a rainy-day fund',
+                        style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(AppIcons.chevronRight, color: p.muted, size: 20),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _GoalEditor extends ConsumerStatefulWidget {
   const _GoalEditor({this.existing});
@@ -547,7 +634,7 @@ class _GoalEditorState extends ConsumerState<_GoalEditor> {
   late final Goal? _existing = widget.existing;
   late final _name = TextEditingController(text: _existing?.name ?? '');
   late final _subtitle = TextEditingController(text: _existing?.subtitle ?? '');
-  late final _target = TextEditingController(text: _existing == null ? '' : _existing.target.toStringAsFixed(0));
+  late final _target = TextEditingController(text: _existing == null ? '' : AmountFormatter.format(_existing.target));
   late String _icon = _existing?.icon ?? 'travel';
   late DateTime? _date = _existing?.targetDate;
   bool _busy = false;
@@ -561,7 +648,7 @@ class _GoalEditorState extends ConsumerState<_GoalEditor> {
   }
 
   Future<void> _save() async {
-    final target = double.tryParse(_target.text.replaceAll(',', '')) ?? 0;
+    final target = AmountFormatter.parse(_target.text) ?? 0;
     if (_name.text.trim().isEmpty || target <= 0) {
       showSnack(context, 'Give your goal a name and a target amount.');
       return;
@@ -591,85 +678,109 @@ class _GoalEditorState extends ConsumerState<_GoalEditor> {
     }
   }
 
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await pickDate(
+      context,
+      initial: _date ?? DateTime(now.year + 1, now.month, now.day),
+      first: DateUtils.dateOnly(now),
+      last: DateTime(now.year + 30),
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.pn;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final now = DateTime.now();
+    final inSix = DateTime(now.year, now.month + 6, now.day);
+    final inYear = DateTime(now.year + 1, now.month, now.day);
+    final custom = _date != null && !DateUtils.isSameDay(_date, inSix) && !DateUtils.isSameDay(_date, inYear);
+    return SheetScaffold(
+      title: _existing == null ? 'New goal' : 'Edit goal',
+      action: FilledButton(onPressed: _busy ? null : _save, child: Text(_existing == null ? 'Create goal' : 'Save changes')),
+      children: [
+        const FieldLabel('Pick a look'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            SheetTitle(_existing == null ? 'New goal' : 'Edit goal'),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 60,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final icon in goalIcons.keys)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: GestureDetector(
-                        onTap: () => setState(() => _icon = icon),
-                        child: Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: icon == _icon ? p.primaryDeep : Colors.transparent, width: 2),
-                          ),
-                          child: GoalArt(icon, size: 50),
-                        ),
+            for (final icon in goalIcons.keys)
+              Semantics(
+                button: true,
+                selected: icon == _icon,
+                label: icon,
+                child: GestureDetector(
+                  onTap: () {
+                    if (icon != _icon) Haptics.selection();
+                    setState(() => _icon = icon);
+                  },
+                  child: SelectPop(
+                    selected: icon == _icon,
+                    child: AnimatedContainer(
+                      duration: Motion.durationOf(context, Motion.fast),
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(Radii.tile),
+                        border: Border.all(color: icon == _icon ? p.primaryDeep : Colors.transparent, width: 2),
+                        boxShadow: icon == _icon
+                            ? [BoxShadow(color: p.primaryDeep.withValues(alpha: 0.2), blurRadius: 12, offset: const Offset(0, 4))]
+                            : const [],
                       ),
+                      child: GoalArt(icon, size: 48),
                     ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Goal name', hintText: 'e.g. Japan Trip'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _subtitle,
-              decoration: const InputDecoration(labelText: 'Description (optional)', hintText: 'e.g. Travel & Experience'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _target,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-              decoration: const InputDecoration(labelText: 'Target amount', prefixText: '₱ '),
-            ),
-            const SizedBox(height: 12),
-            InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () async {
-                final now = DateTime.now();
-                final picked = await showDatePicker(
-                  context: context,
-                  initialDate: _date ?? DateTime(now.year + 1, now.month),
-                  firstDate: now,
-                  lastDate: DateTime(now.year + 30),
-                );
-                if (picked != null) setState(() => _date = picked);
-              },
-              child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: 'Target date (optional)',
-                  suffixIcon: Icon(AppIcons.calendar, size: 18),
+                  ),
                 ),
-                child: Text(_date == null ? 'No date' : longDate(_date!)),
               ),
-            ),
-            const SizedBox(height: 20),
-            FilledButton(onPressed: _busy ? null : _save, child: Text(_existing == null ? 'Create goal' : 'Save changes')),
           ],
         ),
-      ),
+        const SizedBox(height: 24),
+        TextField(
+          controller: _name,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Goal name', hintText: 'e.g. Japan Trip'),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _subtitle,
+          decoration: const InputDecoration(labelText: 'Description (optional)', hintText: 'e.g. Travel & Experience'),
+        ),
+        const SizedBox(height: 16),
+        AmountInput(controller: _target, label: 'Target', size: TextSize.display),
+        const SizedBox(height: 24),
+        const FieldLabel('Reach it by'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ChoiceChip(
+              showCheckmark: false,
+              label: const Text('No date'),
+              selected: _date == null,
+              onSelected: (_) => setState(() => _date = null),
+            ),
+            ChoiceChip(
+              showCheckmark: false,
+              label: const Text('In 6 months'),
+              selected: _date != null && DateUtils.isSameDay(_date, inSix),
+              onSelected: (_) => setState(() => _date = inSix),
+            ),
+            ChoiceChip(
+              showCheckmark: false,
+              label: const Text('In a year'),
+              selected: _date != null && DateUtils.isSameDay(_date, inYear),
+              onSelected: (_) => setState(() => _date = inYear),
+            ),
+            ChoiceChip(
+              showCheckmark: false,
+              avatar: Icon(AppIcons.calendar, size: 18, color: custom ? p.primaryDeep : p.muted),
+              label: Text(custom ? longDate(_date!) : 'Pick a date'),
+              selected: custom,
+              onSelected: (_) => _pickDate(),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

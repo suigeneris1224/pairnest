@@ -15,6 +15,8 @@ import '../../core/widgets/wallet_picker.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import 'goals_screen.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/motion/motion.dart';
 
 /// Moves money into a goal ([goal] preselected, else the first), logs it in
 /// Activity and offers Undo.
@@ -34,7 +36,7 @@ Future<void> openTransfer(BuildContext context, WidgetRef ref, {Goal? goal}) asy
     if (walletId != null) ref.read(prefsProvider).setInt(_lastTransferWalletKey, walletId);
     final result = await repo.contribute(target.id, amount, walletId: walletId);
     invalidateMoney(ref);
-    HapticFeedback.lightImpact();
+    Haptics.light();
     final reached = target.saved < target.target && result.goal.saved >= result.goal.target;
     ref.read(mascotControllerProvider).react(reached ? MascotReaction.celebrate : MascotReaction.cheer);
     if (reached && context.mounted) showGoalCelebration(context, result.goal);
@@ -77,13 +79,13 @@ Future<void> showGoalCelebration(BuildContext context, Goal goal) => showModalBo
               textAlign: TextAlign.center,
               style: Theme.of(sheet).textTheme.headlineSmall?.copyWith(color: p.heading),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               '${peso(goal.saved)} saved together. That took teamwork.',
               textAlign: TextAlign.center,
               style: TextStyle(color: p.muted, height: 1.4),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             FilledButton(onPressed: () => Navigator.pop(sheet), child: const Text('Yay!')),
           ],
         ),
@@ -143,9 +145,9 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SheetTitle('Transfer to a goal'),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Text('Create a savings goal first, then move money into it from here.', style: TextStyle(color: p.muted, height: 1.4)),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () {
                     Navigator.pop(context);
@@ -182,8 +184,11 @@ class _TransferSheetState extends ConsumerState<_TransferSheet> {
       children: [
         SheetTitle('Transfer to a goal'),
         const SizedBox(height: 4),
-        Text('Savings stay out of your spending budget.', style: TextStyle(color: p.muted, fontSize: 12.5)),
-        const SizedBox(height: 14),
+        Text(
+          'Savings stay out of your spending budget.',
+          style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+        ),
+        const SizedBox(height: 16),
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 220),
           child: ListView(
@@ -241,7 +246,7 @@ class _GoalOption extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: selected ? p.primary : p.border, width: selected ? 1.5 : 1),
@@ -260,16 +265,15 @@ class _GoalOption extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      const SizedBox(height: 2),
-                      Text('${peso(goal.saved)} of ${peso(goal.target)}', style: TextStyle(color: p.muted, fontSize: 12)),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${peso(goal.saved)} of ${peso(goal.target)}',
+                        style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                      ),
                     ],
                   ),
                 ),
-                Icon(
-                  selected ? AppIcons.radioOn : AppIcons.circle,
-                  color: selected ? p.primary : p.muted,
-                  size: 20,
-                ),
+                Icon(selected ? AppIcons.radioOn : AppIcons.circle, color: selected ? p.primary : p.muted, size: 20),
               ],
             ),
           ),

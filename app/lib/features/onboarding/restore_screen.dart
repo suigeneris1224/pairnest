@@ -7,6 +7,7 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../data/mock_repository.dart';
 import '../../data/providers.dart';
+import '../../core/theme/tokens.dart';
 
 /// Back into an existing nest on a new phone: a one-time code from the
 /// partner's phone, or the recovery key.
@@ -91,7 +92,7 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
                       Text(
                         'Demo mode: use the recovery key ${MockRepository.demoKey}.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: p.muted, fontSize: 12),
+                        style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                       ),
                     ],
                   ],

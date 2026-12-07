@@ -10,6 +10,7 @@ import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/member_colors.dart';
 import '../../data/providers.dart';
+import '../../core/theme/tokens.dart';
 
 /// The couple's shared space: partner info, invite code and shortcuts.
 class UsScreen extends ConsumerWidget {
@@ -35,7 +36,10 @@ class UsScreen extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Text(me.coupleNames, style: text.headlineSmall),
                     const SizedBox(height: 4),
-                    Text('Same team. Different strengths. One journey.', style: TextStyle(color: p.muted, fontSize: 13)),
+                    Text(
+                      'Same team. Different strengths. One journey.',
+                      style: TextStyle(color: p.muted, fontSize: TextSize.body),
+                    ),
                     const SizedBox(height: 12),
                     CoupleAvatars(
                       names: [for (final m in couple.members) m.name],
@@ -64,7 +68,7 @@ class UsScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
               ],
               PairnestCard(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Column(
                   children: [
                     _MenuTile(
@@ -74,20 +78,8 @@ class UsScreen extends ConsumerWidget {
                       Pastel.peach,
                       () => context.push('/us/planner'),
                     ),
-                    _MenuTile(
-                      AppIcons.chat,
-                      'Money Talks',
-                      'Better conversations',
-                      Pastel.lavender,
-                      () => context.push('/us/talks'),
-                    ),
-                    _MenuTile(
-                      AppIcons.budget,
-                      'Budgets',
-                      'Plan your month together',
-                      Pastel.sage,
-                      () => context.go('/home/budgets'),
-                    ),
+                    _MenuTile(AppIcons.chat, 'Money Talks', 'Better conversations', Pastel.lavender, () => context.push('/us/talks')),
+                    _MenuTile(AppIcons.budget, 'Budgets', 'Plan your month together', Pastel.sage, () => context.go('/home/budgets')),
                     _MenuTile(AppIcons.palette, 'Personalize', 'Theme & settings', Pastel.sky, () => context.push('/us/personalize')),
                   ],
                 ),
@@ -111,14 +103,7 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pn;
-    return ListTile(
-      onTap: onTap,
-      leading: PastelIcon(icon, tone: tone, size: 42),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text(subtitle, style: TextStyle(color: p.muted, fontSize: 12)),
-      trailing: Icon(AppIcons.chevronRight, color: p.muted),
-    );
+    return NestRow(onTap: onTap, icon: icon, tone: tone, title: title, subtitle: subtitle);
   }
 }
 
@@ -137,14 +122,17 @@ class InviteCode extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(
               color: p.surface,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(Radii.field),
               border: Border.all(color: p.border),
             ),
             alignment: Alignment.center,
-            child: SelectableText(code, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 6)),
+            child: SelectableText(
+              code,
+              style: const TextStyle(fontSize: TextSize.headline, fontWeight: FontWeight.w800, letterSpacing: 6),
+            ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         IconButton.filledTonal(
           tooltip: 'Copy code',
           icon: const Icon(AppIcons.copy),

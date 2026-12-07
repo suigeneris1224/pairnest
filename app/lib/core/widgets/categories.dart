@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../motion/motion.dart';
 import '../theme/app_icons.dart';
 import '../theme/palettes.dart';
+import '../theme/tokens.dart';
 
 class CategoryStyle {
   const CategoryStyle(this.key, this.label, this.icon, this.color, [this.short]);
@@ -102,7 +102,7 @@ class CategoryChoice extends StatelessWidget {
       child: PressScale(
         child: InkWell(
           onTap: () {
-            if (!selected) HapticFeedback.selectionClick();
+            if (!selected) Haptics.selection();
             onTap();
           },
           borderRadius: BorderRadius.circular(16),
@@ -131,11 +131,11 @@ class CategoryChoice extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               AnimatedDefaultTextStyle(
                 duration: Motion.durationOf(context, Motion.fast),
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: TextSize.caption,
                   height: 1.2,
                   color: selected ? p.primaryDeep : p.text,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

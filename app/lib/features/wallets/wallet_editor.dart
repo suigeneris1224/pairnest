@@ -8,6 +8,7 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/wallet_brands.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../core/theme/tokens.dart';
 
 double? _parse(String text) => double.tryParse(text.replaceAll(',', ''));
 
@@ -74,14 +75,14 @@ class _BalanceSheetState extends State<_BalanceSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SheetTitle('Correct ${wallet.name}'),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 wallet.isCredit
                     ? 'How much do you owe on it right now? Check your card app.'
                     : 'How much is in it right now? Check your bank or wallet app.',
                 style: TextStyle(color: context.pn.muted, height: 1.4),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               TextField(
                 controller: _controller,
                 autofocus: true,
@@ -198,7 +199,7 @@ class _WalletEditorState extends ConsumerState<WalletEditor> {
       last4: _hasNumber && _last4.text.length == 4 ? _last4.text : null,
       balance: _existing?.balance ?? (_kind == 'credit' ? -typed : typed),
     );
-    final label = TextStyle(color: p.muted, fontSize: 12.5, fontWeight: FontWeight.w600);
+    final label = TextStyle(color: p.muted, fontSize: TextSize.caption, fontWeight: FontWeight.w600);
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -214,16 +215,16 @@ class _WalletEditorState extends ConsumerState<WalletEditor> {
             if (_existing?.builtin ?? false) ...[
               Text(
                 'Your Cash wallet is built in, for withdrawals and paying in cash. You can rename it, but not remove it.',
-                style: TextStyle(color: p.muted, fontSize: 12.5, height: 1.4),
+                style: TextStyle(color: p.muted, fontSize: TextSize.caption, height: 1.4),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
             ] else ...[
               for (final group in walletGroups) ...[
                 Text(group, style: label),
                 const SizedBox(height: 8),
                 Wrap(
-                  spacing: 6,
-                  runSpacing: 10,
+                  spacing: 8,
+                  runSpacing: 12,
                   children: [
                     for (final b in walletBrands.where((b) => b.group == group))
                       Semantics(
@@ -245,7 +246,7 @@ class _WalletEditorState extends ConsumerState<WalletEditor> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: TextSize.caption,
                                     color: b.key == _provider ? p.heading : p.muted,
                                     fontWeight: b.key == _provider ? FontWeight.w700 : FontWeight.w500,
                                   ),
@@ -257,7 +258,7 @@ class _WalletEditorState extends ConsumerState<WalletEditor> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
               ],
               Text('Type', style: label),
               const SizedBox(height: 8),
@@ -269,7 +270,7 @@ class _WalletEditorState extends ConsumerState<WalletEditor> {
                     ChoiceChip(label: Text(e.value), selected: _kind == e.key, onSelected: (_) => setState(() => _kind = e.key)),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
             ],
             TextField(
               controller: _name,
@@ -304,7 +305,10 @@ class _WalletEditorState extends ConsumerState<WalletEditor> {
                 SwitchListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                   title: const Text('Ours (shared wallet)'),
-                  subtitle: Text('You both can spend from it and top it up', style: TextStyle(color: p.muted, fontSize: 12)),
+                  subtitle: Text(
+                    'You both can spend from it and top it up',
+                    style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                  ),
                   value: _shared,
                   onChanged: (v) => setState(() => _shared = v),
                 ),
@@ -313,7 +317,10 @@ class _WalletEditorState extends ConsumerState<WalletEditor> {
               SwitchListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                 title: Text('Show balance to ${partner.name}'),
-                subtitle: Text("${partner.name} always sees the wallet's name", style: TextStyle(color: p.muted, fontSize: 12)),
+                subtitle: Text(
+                  "${partner.name} always sees the wallet's name",
+                  style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                ),
                 value: _showPartner,
                 onChanged: (v) => setState(() => _showPartner = v),
               ),
@@ -325,7 +332,7 @@ class _WalletEditorState extends ConsumerState<WalletEditor> {
                 child: Text(
                   'Pairnest never connects to your bank. Balances move as you log money in and out.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: p.muted, fontSize: 11.5),
+                  style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                 ),
               ),
             if (_existing != null && _existing.balance != null)
@@ -334,7 +341,7 @@ class _WalletEditorState extends ConsumerState<WalletEditor> {
                 child: Text(
                   'Balance now: ${walletBalanceText(_existing)}. Use Correct balance to change it.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: p.muted, fontSize: 11.5),
+                  style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                 ),
               ),
           ],

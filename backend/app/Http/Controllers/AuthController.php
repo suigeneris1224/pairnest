@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AccountDeletion;
 use App\Services\StarterGoals;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,7 +54,7 @@ class AuthController extends Controller
     public function recover(Request $request): JsonResponse
     {
         $data = $request->validate(['recovery_key' => ['required', 'string', 'max:40']]);
-        $user = User::where('recovery_key_hash', User::hashRecoveryKey($data['recovery_key']))->first();
+        $user = User::byRecoveryKey($data['recovery_key']);
         if (! $user) {
             throw ValidationException::withMessages(['recovery_key' => "That recovery key doesn't match any nest."]);
         }
@@ -76,6 +77,9 @@ class AuthController extends Controller
         if (! $partner) {
             throw ValidationException::withMessages(['partner' => 'Your partner needs to join before you can re-link their phone.']);
         }
+        if ($partner->deleted) {
+            throw ValidationException::withMessages(['partner' => 'Your partner deleted their account.']);
+        }
 
         $code = User::randomCode(8);
         $expires = now()->addMinutes(self::RELINK_MINUTES);
@@ -93,7 +97,7 @@ class AuthController extends Controller
         $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
         $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $data['code']));
         $userId = Cache::pull("relink:{$code}");
-        $user = $userId ? User::find($userId) : null;
+        $user = $userId ? User::whereNull('deleted_at')->find($userId) : null;
         if (! $user) {
             throw ValidationException::withMessages(['code' => 'That code has expired or was already used. Ask your partner for a new one.']);
         }
@@ -128,6 +132,22 @@ class AuthController extends Controller
     public function recoveryKey(Request $request): JsonResponse
     {
         return response()->json(['recovery_key' => $request->user()->issueRecoveryKey()], 201);
+    }
+
+    /**
+     * Deletes your account. The recovery key confirms it's really you, since
+     * there's no password; your partner keeps the nest (see AccountDeletion).
+     */
+    public function destroy(Request $request): JsonResponse
+    {
+        $data = $request->validate(['recovery_key' => ['required', 'string', 'max:40']]);
+        $user = $request->user();
+        if (! hash_equals((string) $user->recovery_key_hash, User::hashRecoveryKey($data['recovery_key']))) {
+            throw ValidationException::withMessages(['recovery_key' => "That isn't your recovery key."]);
+        }
+        AccountDeletion::delete($user);
+
+        return response()->json(null, 204);
     }
 
     /** "Remove this phone." */

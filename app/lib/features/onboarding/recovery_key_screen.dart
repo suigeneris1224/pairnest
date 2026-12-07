@@ -8,6 +8,7 @@ import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../data/providers.dart';
+import '../../core/theme/tokens.dart';
 
 /// Shown once, right after onboarding: the key that gets you back in on a
 /// new phone if your partner can't re-link you.
@@ -47,7 +48,7 @@ class _RecoveryKeyScreenState extends ConsumerState<RecoveryKeyScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: p.muted, height: 1.45),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 24),
               RecoveryKeyCard(recoveryKey: key),
               const SizedBox(height: 16),
               CheckboxListTile(
@@ -85,9 +86,15 @@ class RecoveryKeyCard extends StatelessWidget {
           SelectableText(
             recoveryKey,
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: 'monospace', fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 1.5, color: p.heading),
+            style: TextStyle(
+              fontFamily: 'monospace',
+              fontSize: TextSize.headline,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.5,
+              color: p.heading,
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () {
               Clipboard.setData(ClipboardData(text: recoveryKey));

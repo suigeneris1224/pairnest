@@ -15,6 +15,7 @@ import '../../core/widgets/member_colors.dart';
 import '../../core/widgets/mood_face.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../../core/theme/tokens.dart';
 
 /// "Our Feelings" — shared mood history.
 class FeelingsScreen extends ConsumerStatefulWidget {
@@ -54,10 +55,19 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen> {
               ),
               Expanded(
                 child: switch (moods) {
-                  AsyncData(:final value) => RefreshIndicator(
+                  AsyncData(:final value) => RefreshIndicator.adaptive(
                     onRefresh: () => ref.refresh(moodsProvider.future),
                     child: switch (_tab) {
                       0 => _Recent(value),
+                      // Nothing to compare or chart yet: say what will appear, and how.
+                      _ when value.isEmpty => EmptyState(
+                        title: _tab == 1 ? 'Side by side, soon' : 'Your trends start here',
+                        message: _tab == 1
+                            ? "Once you both check in, you'll see how each of you is feeling, together."
+                            : 'Check in a few times and the ups and downs of your week show up here.',
+                        actionLabel: 'Check in',
+                        onAction: () => context.push('/feelings/check-in'),
+                      ),
                       1 => _Both(value),
                       _ => _Trends(value),
                     },
@@ -134,7 +144,10 @@ class _Recent extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(m.userName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            Text('${longDate(m.createdAt)} · ${timeLabel(m.createdAt)}', style: TextStyle(color: p.muted, fontSize: 12)),
+                            Text(
+                              '${longDate(m.createdAt)} · ${timeLabel(m.createdAt)}',
+                              style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                            ),
                           ],
                         ),
                       ),
@@ -203,20 +216,29 @@ class _Both extends ConsumerWidget {
                           MemberAvatar(userId: member.id, name: member.name, size: 44),
                           const SizedBox(height: 8),
                           Text(member.id == me.user.id ? 'You' : member.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 16),
                           if (latest == null)
-                            Text('No check-in yet', style: TextStyle(color: p.muted, fontSize: 12))
+                            Text(
+                              'No check-in yet',
+                              style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                            )
                           else ...[
                             MoodFace(latest.mood, size: 52),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 8),
                             Text(
                               moodStyle(latest.mood).label,
                               style: TextStyle(fontWeight: FontWeight.w700, color: p.primaryDeep),
                             ),
-                            Text(shortDate(latest.createdAt), style: TextStyle(color: p.muted, fontSize: 12)),
+                            Text(
+                              shortDate(latest.createdAt),
+                              style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                            ),
                           ],
                           const SizedBox(height: 12),
-                          Text('$thisWeek check-ins this week', style: TextStyle(color: p.muted, fontSize: 12)),
+                          Text(
+                            '$thisWeek check-ins this week',
+                            style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                          ),
                         ],
                       ),
                     );
@@ -272,15 +294,18 @@ class _Trends extends ConsumerWidget {
               Text('Last 30 days', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 4),
               Wrap(
-                spacing: 14,
+                spacing: 16,
                 children: [
                   for (final m in members)
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         CircleAvatar(radius: 5, backgroundColor: memberColor(context, me.couple, m.id)),
-                        const SizedBox(width: 6),
-                        Text(m.name, style: TextStyle(fontSize: 12, color: p.muted)),
+                        const SizedBox(width: 8),
+                        Text(
+                          m.name,
+                          style: TextStyle(fontSize: TextSize.caption, color: p.muted),
+                        ),
                       ],
                     ),
                 ],
@@ -304,12 +329,15 @@ class _Trends extends ConsumerWidget {
                           getTitlesWidget: (value, meta) {
                             final style = moodStyles[value.toInt()];
                             return Padding(
-                              padding: const EdgeInsets.only(top: 6),
+                              padding: const EdgeInsets.only(top: 8),
                               child: Column(
                                 children: [
                                   MoodFace(style.key, size: 22),
-                                  const SizedBox(height: 2),
-                                  Text(style.label, style: TextStyle(fontSize: 10, color: p.muted)),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    style.label,
+                                    style: TextStyle(fontSize: TextSize.caption, color: p.muted),
+                                  ),
                                 ],
                               ),
                             );
@@ -343,7 +371,7 @@ class _Trends extends ConsumerWidget {
         Text(
           'Private check-ins only count toward your own bars.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: p.muted, fontSize: 12),
+          style: TextStyle(color: p.muted, fontSize: TextSize.caption),
         ),
       ],
     );

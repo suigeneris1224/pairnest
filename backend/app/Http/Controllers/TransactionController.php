@@ -72,7 +72,7 @@ class TransactionController extends Controller
             throw ValidationException::withMessages(['type' => "Moves can't be edited. Delete it and move the money again."]);
         }
         Wallet::ensureNotPartners($request->user()->couple, $request->user()->id, $transaction->wallet_id, $transaction->to_wallet_id);
-        $data = $this->validated($request, partial: true);
+        $data = $this->validated($request, partial: true, keepPayer: $transaction->user_id);
         // A new payer must be able to use the wallet the entry keeps.
         if (isset($data['user_id']) && ! array_key_exists('wallet_id', $data)) {
             $data['wallet_id'] = $transaction->wallet_id;
@@ -116,9 +116,11 @@ class TransactionController extends Controller
         return $data;
     }
 
-    private function validated(Request $request, bool $partial = false): array
+    /** [keepPayer] stays allowed on an edit even if they've since deleted their account. */
+    private function validated(Request $request, bool $partial = false, ?int $keepPayer = null): array
     {
         $req = $partial ? 'sometimes' : 'required';
+        $payers = $request->user()->couple->members()->whereNull('deleted_at')->pluck('id')->push($keepPayer)->filter();
 
         return $request->validate([
             'type' => [$req, Rule::in(['expense', 'income'])],
@@ -129,7 +131,7 @@ class TransactionController extends Controller
             'is_split' => ['sometimes', 'boolean'],
             'wallet_id' => ['sometimes', 'nullable', 'integer'],
             'occurred_on' => [$req, 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
-            'user_id' => ['sometimes', 'integer', Rule::in($request->user()->couple->members()->pluck('id'))],
+            'user_id' => ['sometimes', 'integer', Rule::in($payers)],
         ]);
     }
 }

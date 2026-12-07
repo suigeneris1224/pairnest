@@ -38,10 +38,15 @@ class User extends Authenticatable
         'recovery_key_hash',
         'avatar_path',
         'avatar_updated_at',
+        'deleted_at',
     ];
 
-    /** Changes whenever the photo does, so apps know to refetch; null without one. */
-    protected $appends = ['avatar_version'];
+    /**
+     * avatar_version changes whenever the photo does, so apps know to
+     * refetch; null without one. deleted marks a partner who deleted their
+     * account (see AccountDeletion).
+     */
+    protected $appends = ['avatar_version', 'deleted'];
 
     protected function casts(): array
     {
@@ -50,12 +55,24 @@ class User extends Authenticatable
             'password' => 'hashed',
             'profile' => 'array',
             'avatar_updated_at' => 'datetime',
+            'deleted_at' => 'datetime',
         ];
     }
 
     public function getAvatarVersionAttribute(): ?int
     {
         return $this->avatar_path ? $this->avatar_updated_at?->getTimestampMs() : null;
+    }
+
+    public function getDeletedAttribute(): bool
+    {
+        return $this->deleted_at !== null;
+    }
+
+    /** The account a recovery key belongs to, if it still exists. */
+    public static function byRecoveryKey(string $key): ?self
+    {
+        return static::where('recovery_key_hash', static::hashRecoveryKey($key))->whereNull('deleted_at')->first();
     }
 
     public function couple(): BelongsTo

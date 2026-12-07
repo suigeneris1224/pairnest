@@ -92,7 +92,7 @@ class _SceneGallery extends StatelessWidget {
     final kinds = [...goalIcons.keys, 'date'];
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(paletteById(theme), googleFonts: false),
+      theme: buildTheme(paletteById(theme), brandFonts: false),
       home: Scaffold(
         body: GridView.count(
           crossAxisCount: 3,
@@ -131,7 +131,7 @@ class _BrandGallery extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: buildTheme(paletteById(theme), googleFonts: false),
+    theme: buildTheme(paletteById(theme), brandFonts: false),
     home: Scaffold(
       body: GridView.count(
         crossAxisCount: 4,

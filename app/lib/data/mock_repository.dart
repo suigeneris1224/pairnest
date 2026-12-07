@@ -264,7 +264,7 @@ class MockRepository implements PairnestRepository {
     _profile = profile;
     _couple = null;
     final me = _me = Me(user: _user, partnerName: profile.partnerName);
-    return (me: me, recoveryKey: 'K7QM-2WXP-9DTR-H4NB');
+    return (me: me, recoveryKey: _recoveryKey = 'K7QM-2WXP-9DTR-H4NB');
   });
 
   @override
@@ -352,7 +352,18 @@ class MockRepository implements PairnestRepository {
   }
 
   @override
-  Future<String> newRecoveryKey() => _delay(() => 'P3RN-8VBC-M2TQ-W6HJ');
+  Future<String> newRecoveryKey() => _delay(() => _recoveryKey = 'P3RN-8VBC-M2TQ-W6HJ');
+
+  /// The key shown at onboarding or the last one made in Settings.
+  String _recoveryKey = 'K7QM-2WXP-9DTR-H4NB';
+
+  @override
+  Future<void> deleteAccount(String recoveryKey) => _delay(() {
+    final key = recoveryKey.trim().toUpperCase();
+    if (!key.startsWith('DEMO') && key != _recoveryKey) throw Exception("That isn't your recovery key.");
+    _me = null;
+    _couple = null;
+  });
 
   @override
   Future<void> logout() => _delay(() => _me = null);

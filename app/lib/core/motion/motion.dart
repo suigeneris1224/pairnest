@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../format.dart';
 
@@ -177,18 +178,16 @@ class AnimatedSwap extends StatelessWidget {
       duration: Motion.durationOf(context, duration),
       switchInCurve: Motion.curve,
       switchOutCurve: Curves.easeInCubic,
-      layoutBuilder: (current, previous) => Stack(
-        alignment: alignment,
-        children: [...previous, ?current],
-      ),
+      layoutBuilder: (current, previous) => Stack(alignment: alignment, children: [...previous, ?current]),
       transitionBuilder: (child, animation) {
         final incoming = child.key == key;
-        final begin = direction == 0
-            ? Offset(0, incoming ? 0.15 : -0.15)
-            : Offset(0.25 * direction * (incoming ? 1 : -1), 0);
+        final begin = direction == 0 ? Offset(0, incoming ? 0.15 : -0.15) : Offset(0.25 * direction * (incoming ? 1 : -1), 0);
         return FadeTransition(
           opacity: animation,
-          child: SlideTransition(position: Tween(begin: begin, end: Offset.zero).animate(animation), child: child),
+          child: SlideTransition(
+            position: Tween(begin: begin, end: Offset.zero).animate(animation),
+            child: child,
+          ),
         );
       },
       child: KeyedSubtree(key: key, child: child),
@@ -205,12 +204,8 @@ class SelectPop extends StatelessWidget {
   final double scale;
 
   @override
-  Widget build(BuildContext context) => AnimatedScale(
-    scale: selected ? scale : 1,
-    duration: Motion.durationOf(context, Motion.medium),
-    curve: Motion.spring,
-    child: child,
-  );
+  Widget build(BuildContext context) =>
+      AnimatedScale(scale: selected ? scale : 1, duration: Motion.durationOf(context, Motion.medium), curve: Motion.spring, child: child);
 }
 
 /// Shakes its child sideways once each time [trigger] changes, e.g. on
@@ -268,4 +263,20 @@ class AnimatedProgressValue extends StatelessWidget {
     curve: Motion.curve,
     builder: (context, v, _) => builder(context, v),
   );
+}
+
+/// The app's haptic vocabulary, so every screen taps back the same way on
+/// iOS and Android. Never used for scrolling.
+abstract final class Haptics {
+  /// Moving between choices: tabs, chips, wheels, toggles.
+  static Future<void> selection() => HapticFeedback.selectionClick();
+
+  /// A small confirmation: undo, a light press.
+  static Future<void> light() => HapticFeedback.lightImpact();
+
+  /// Something worked: saved, goal reached.
+  static Future<void> success() => HapticFeedback.mediumImpact();
+
+  /// Something can't be done: an amount that won't save.
+  static Future<void> warning() => HapticFeedback.heavyImpact();
 }
