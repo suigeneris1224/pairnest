@@ -1,97 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_icons.dart';
-import '../../core/widgets/nest_ui.dart';
 import '../../core/motion/motion.dart';
-import '../../core/mascot/mascot.dart';
 import '../../core/theme/palettes.dart';
-import '../../core/widgets/common.dart';
-import '../../data/providers.dart';
 import '../../core/theme/tokens.dart';
 
-/// "Make it yours" — first-run theme picker.
-class ThemeSelectScreen extends ConsumerStatefulWidget {
-  const ThemeSelectScreen({super.key});
-
-  @override
-  ConsumerState<ThemeSelectScreen> createState() => _ThemeSelectScreenState();
-}
-
-class _ThemeSelectScreenState extends ConsumerState<ThemeSelectScreen> {
-  bool _busy = false;
-
-  Future<void> _continue() async {
-    setState(() => _busy = true);
-    try {
-      await ref.read(themeProvider.notifier).select(ref.read(themeProvider).id, share: true);
-      ref.read(themeChosenProvider.notifier).set();
-    } catch (e) {
-      if (mounted) showSnack(context, friendlyError(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.pn;
-    final text = Theme.of(context).textTheme;
-    final selected = ref.watch(themeProvider);
-
-    return Scaffold(
-      body: NestBackground(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Make it yours', style: text.headlineSmall),
-                          const SizedBox(height: 8),
-                          Text('Choose a color theme that matches\nyour style and vibe.', style: TextStyle(color: p.muted, height: 1.5)),
-                        ],
-                      ),
-                    ),
-                    const LeafSprigs(size: 64),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                Expanded(
-                  child: PaletteGrid(selectedId: selected.id, onSelect: (id) => ref.read(themeProvider.notifier).select(id)),
-                ),
-                Text(
-                  'Your partner will see the same theme.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: p.muted, fontSize: TextSize.caption),
-                ),
-                const SizedBox(height: 12),
-                FilledButton(onPressed: _busy ? null : _continue, child: const Text('Continue')),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
+/// The palette picker: setup's Ready screen and Personalize.
 class PaletteGrid extends StatelessWidget {
-  const PaletteGrid({super.key, required this.selectedId, required this.onSelect});
+  const PaletteGrid({super.key, required this.selectedId, required this.onSelect, this.shrinkWrap = false});
 
   final String selectedId;
   final ValueChanged<String> onSelect;
 
+  /// Sizes to its content inside another scrolling list.
+  final bool shrinkWrap;
+
   @override
   Widget build(BuildContext context) {
     return GridView.count(
+      shrinkWrap: shrinkWrap,
+      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       crossAxisCount: 2,
       mainAxisSpacing: 14,
       crossAxisSpacing: 14,

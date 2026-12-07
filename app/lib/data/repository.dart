@@ -11,6 +11,11 @@ abstract class PairnestRepository {
   /// returns its recovery key, shown to the user once.
   Future<({Me me, String recoveryKey})> start(String name, OnboardingProfile profile);
 
+  /// A recovery key the user hasn't confirmed saving, kept safely on this
+  /// phone so closing the app on the key screen can't lose it.
+  Future<String?> pendingRecoveryKey();
+  Future<void> setPendingRecoveryKey(String? key);
+
   /// A new phone gets back in with a recovery key, or a code from the partner.
   Future<Me> recover(String recoveryKey);
   Future<Me> redeemRelink(String code);

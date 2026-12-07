@@ -254,6 +254,14 @@ class MockRepository implements PairnestRepository {
   @override
   Future<Me?> restoreSession() => _delay(() => _me);
 
+  String? _pendingKey;
+
+  @override
+  Future<String?> pendingRecoveryKey() async => _pendingKey;
+
+  @override
+  Future<void> setPendingRecoveryKey(String? key) async => _pendingKey = key;
+
   /// Demo recovery key for Alex & Sam's nest; any key starting "DEMO" works.
   static const demoKey = 'DEMO-ALEX-0000-NEST';
 
@@ -366,7 +374,10 @@ class MockRepository implements PairnestRepository {
   });
 
   @override
-  Future<void> logout() => _delay(() => _me = null);
+  Future<void> logout() => _delay(() {
+    _me = null;
+    _pendingKey = null;
+  });
 
   @override
   Future<Me> createNest(String theme) => _delay(() {

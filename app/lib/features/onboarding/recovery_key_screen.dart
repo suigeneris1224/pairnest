@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/mascot/mascot.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/nest_ui.dart';
 import '../../data/providers.dart';
 import '../../core/theme/tokens.dart';
+import 'onboarding_frame.dart';
 
 /// Shown once, right after onboarding: the key that gets you back in on a
 /// new phone if your partner can't re-link you.
@@ -24,84 +25,102 @@ class _RecoveryKeyScreenState extends ConsumerState<RecoveryKeyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pn;
-    final text = Theme.of(context).textTheme;
     final key = ref.watch(pendingRecoveryKeyProvider) ?? '';
-
-    return Scaffold(
-      body: NestBackground(
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
-            children: [
-              const Center(child: MascotPair(width: 150, heart: true, leaves: false)),
-              const SizedBox(height: 16),
-              Text(
-                'Save your recovery key',
-                textAlign: TextAlign.center,
-                style: text.headlineSmall?.copyWith(color: p.heading),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                "Pairnest doesn't know your email, so this key is how you get back in if you lose this phone "
-                "and your partner can't re-link you. Screenshot it or write it down.",
-                textAlign: TextAlign.center,
-                style: TextStyle(color: p.muted, height: 1.45),
-              ),
-              const SizedBox(height: 24),
-              RecoveryKeyCard(recoveryKey: key),
-              const SizedBox(height: 16),
-              CheckboxListTile(
-                value: _saved,
-                onChanged: (v) => setState(() => _saved = v ?? false),
-                controlAffinity: ListTileControlAffinity.leading,
-                contentPadding: EdgeInsets.zero,
-                title: const Text("I've saved my recovery key"),
-              ),
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: _saved ? () => ref.read(pendingRecoveryKeyProvider.notifier).saved() : null,
-                child: const Text('Continue'),
-              ),
-            ],
+    return OnboardingFrame(
+      body: OnboardingBody(
+        center: true,
+        hero: const MascotPair(width: 140, heart: true, leaves: false),
+        title: 'Save your recovery key',
+        subtitle:
+            "Pairnest doesn't know your email, so this key is how you get back in if you lose this phone "
+            "and your partner can't re-link you. Keep it somewhere safe, like your notes or password manager.",
+        children: [
+          RecoveryKeyCard(recoveryKey: key, share: true),
+          const SizedBox(height: Space.lg),
+          NestSwitchRow(
+            title: "I've saved it somewhere safe",
+            icon: AppIcons.lockFill,
+            value: _saved,
+            onChanged: (v) => setState(() => _saved = v),
           ),
+        ],
+      ),
+      actions: OnboardingActions(
+        primary: FilledButton(
+          onPressed: _saved ? () => ref.read(pendingRecoveryKeyProvider.notifier).saved() : null,
+          child: const Text('Continue'),
         ),
       ),
     );
   }
 }
 
-/// A recovery key in large monospace with a Copy button.
+/// A recovery key in readable groups, with Copy (and optionally Share).
 class RecoveryKeyCard extends StatelessWidget {
-  const RecoveryKeyCard({super.key, required this.recoveryKey});
+  const RecoveryKeyCard({super.key, required this.recoveryKey, this.share = false});
 
   final String recoveryKey;
+  final bool share;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pn;
+    final groups = recoveryKey.split('-');
     return PairnestCard(
       child: Column(
         children: [
-          SelectableText(
-            recoveryKey,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'monospace',
-              fontSize: TextSize.headline,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.5,
-              color: p.heading,
+          Semantics(
+            label: 'Recovery key ${recoveryKey.split('').join(' ')}',
+            excludeSemantics: true,
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                for (final g in groups)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.sm),
+                    decoration: BoxDecoration(color: p.soft.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(Radii.field - 6)),
+                    child: Text(
+                      g,
+                      style: TextStyle(
+                        fontSize: TextSize.headline,
+                        fontFeatures: tabular,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.5,
+                        color: p.heading,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: recoveryKey));
-              showSnack(context, 'Recovery key copied');
-            },
-            icon: const Icon(AppIcons.copy, size: 18),
-            label: const Text('Copy'),
+          const SizedBox(height: Space.lg),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: recoveryKey));
+                    showSnack(context, 'Recovery key copied');
+                  },
+                  icon: const Icon(AppIcons.copy, size: 18),
+                  label: const Text('Copy'),
+                ),
+              ),
+              if (share) ...[
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => SharePlus.instance.share(
+                      ShareParams(text: 'My Pairnest recovery key: $recoveryKey', subject: 'Pairnest recovery key'),
+                    ),
+                    icon: const Icon(AppIcons.share, size: 18),
+                    label: const Text('Save to…'),
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),

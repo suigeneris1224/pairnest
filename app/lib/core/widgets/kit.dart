@@ -693,3 +693,128 @@ Future<DateTime?> _wheel(
     ),
   );
 }
+
+// ─── Codes ────────────────────────────────────────────────────────────────
+
+/// A short code typed into separate boxes, like a one-time passcode:
+/// letters and digits only, upper-cased, with a Paste button. Calls
+/// [onCompleted] once every box is filled.
+class CodeInput extends StatefulWidget {
+  const CodeInput({
+    super.key,
+    required this.controller,
+    this.length = 6,
+    this.onCompleted,
+    this.label = 'Invite code',
+    this.autofocus = false,
+  });
+
+  final TextEditingController controller;
+  final int length;
+  final ValueChanged<String>? onCompleted;
+  final String label;
+  final bool autofocus;
+
+  @override
+  State<CodeInput> createState() => _CodeInputState();
+}
+
+class _CodeInputState extends State<CodeInput> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _changed(String v) {
+    if (v.length == widget.length) {
+      Haptics.light();
+      widget.onCompleted?.call(v);
+    }
+  }
+
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final code = (data?.text ?? '').toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    if (code.isEmpty) return;
+    final v = code.substring(0, code.length.clamp(0, widget.length));
+    widget.controller.value = TextEditingValue(
+      text: v,
+      selection: TextSelection.collapsed(offset: v.length),
+    );
+    _changed(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pn;
+    final style = Theme.of(context).textTheme.headlineSmall?.copyWith(color: p.heading, fontWeight: FontWeight.w800);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Stack(
+          children: [
+            ListenableBuilder(
+              listenable: Listenable.merge([widget.controller, _focus]),
+              builder: (context, _) {
+                final text = widget.controller.text;
+                return Row(
+                  children: [
+                    for (var i = 0; i < widget.length; i++) ...[
+                      if (i > 0) const SizedBox(width: Space.sm),
+                      Expanded(
+                        child: AnimatedContainer(
+                          duration: Motion.durationOf(context, Motion.fast),
+                          height: 56,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: p.surface,
+                            borderRadius: BorderRadius.circular(Radii.field - 4),
+                            border: Border.all(
+                              color: _focus.hasFocus && i == text.length.clamp(0, widget.length - 1) ? p.primary : p.border,
+                              width: _focus.hasFocus && i == text.length.clamp(0, widget.length - 1) ? 2 : 1,
+                            ),
+                          ),
+                          child: Text(i < text.length ? text[i] : '', style: style),
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
+            // The real field: invisible, over the boxes, so taps, typing and
+            // the keyboard all work as usual.
+            Positioned.fill(
+              child: Opacity(
+                opacity: 0,
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: _focus,
+                  autofocus: widget.autofocus,
+                  maxLength: widget.length,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textCapitalization: TextCapitalization.characters,
+                  showCursor: false,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
+                    TextInputFormatter.withFunction((_, v) => v.copyWith(text: v.text.toUpperCase())),
+                  ],
+                  onChanged: _changed,
+                  decoration: InputDecoration(labelText: widget.label, counterText: '', border: InputBorder.none, filled: false),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(onPressed: _paste, icon: const Icon(AppIcons.copy, size: 16), label: const Text('Paste')),
+        ),
+      ],
+    );
+  }
+}

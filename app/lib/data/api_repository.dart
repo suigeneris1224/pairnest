@@ -57,6 +57,7 @@ class ApiRepository implements PairnestRepository {
   void Function()? onSignedOut;
 
   static const _tokenKey = 'pairnest_token';
+  static const _pendingKeyKey = 'pairnest_pending_recovery_key';
 
   final Dio _dio;
   final FlutterSecureStorage _storage;
@@ -104,6 +105,24 @@ class ApiRepository implements PairnestRepository {
       token == null ? await _storage.delete(key: _tokenKey) : await _storage.write(key: _tokenKey, value: token);
     } catch (_) {
       // Keep the in-memory token only.
+    }
+  }
+
+  @override
+  Future<String?> pendingRecoveryKey() async {
+    try {
+      return await _storage.read(key: _pendingKeyKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> setPendingRecoveryKey(String? key) async {
+    try {
+      key == null ? await _storage.delete(key: _pendingKeyKey) : await _storage.write(key: _pendingKeyKey, value: key);
+    } catch (_) {
+      // Secure storage unavailable (web over HTTP): the key stays in memory only.
     }
   }
 
@@ -200,6 +219,7 @@ class ApiRepository implements PairnestRepository {
     await _call(() => _dio.delete('me', data: {'recovery_key': recoveryKey.trim()}));
     _token = null;
     await _persistToken(null);
+    await setPendingRecoveryKey(null);
   }
 
   @override

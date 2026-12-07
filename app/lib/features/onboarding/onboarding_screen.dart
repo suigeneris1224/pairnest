@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/format.dart';
 import '../../core/mascot/brand_logo.dart';
 import '../../core/mascot/mascot.dart';
 import '../../core/motion/motion.dart';
 import '../../core/onboarding_options.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
+import '../../core/theme/tokens.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../data/mock_repository.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../goals/goals_screen.dart';
-import '../../core/theme/tokens.dart';
+import 'onboarding_frame.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -28,9 +29,12 @@ class SplashScreen extends StatelessWidget {
   }
 }
 
-/// Welcome, then four short questions instead of a sign-up form: no email,
-/// no password. Only a name is required; the answers become starter goals
-/// and the first budget.
+/// Starting a nest, or joining a partner's.
+enum _Path { start, join }
+
+/// Welcome, then a short path: the one starting the nest answers a few
+/// questions that become starter goals and the first budget; the one
+/// joining only gives a name and the invite code. No email, no password.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -39,12 +43,12 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  static const _steps = 4;
-
-  final _controller = PageController();
+  PageController _controller = PageController();
   final _name = TextEditingController();
   final _partner = TextEditingController();
   final _budget = TextEditingController();
+  final _code = TextEditingController();
+  _Path _path = _Path.start;
   int _page = 0;
   String? _stage;
   final _financial = <String>{};
@@ -55,190 +59,276 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   void initState() {
     super.initState();
-    _name.addListener(() => setState(() {}));
+    for (final c in [_name, _code, _budget]) {
+      c.addListener(() => setState(() {}));
+    }
   }
 
   @override
   void dispose() {
     _controller.dispose();
-    _name.dispose();
-    _partner.dispose();
-    _budget.dispose();
+    for (final c in [_name, _partner, _budget, _code]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
+  /// Steps after Welcome on the chosen path.
+  int get _steps => _path == _Path.start ? 6 : 2;
+  bool get _last => _page == _steps;
+
+  /// Welcome sits outside the steps' pager, so the step chrome appearing
+  /// can't resize the pager mid-slide.
   void _go(int page) {
     FocusScope.of(context).unfocus();
-    _controller.animateToPage(page, duration: Motion.reduced(context) ? Duration.zero : Motion.slow, curve: Motion.emphasized);
+    if (page == 0 || _page == 0) {
+      final old = _controller;
+      _controller = PageController(initialPage: page == 0 ? 0 : page - 1);
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+      setState(() => _page = page);
+      return;
+    }
+    _controller.animateToPage(page - 1, duration: Motion.reduced(context) ? Duration.zero : Motion.slow, curve: Motion.emphasized);
   }
 
-  bool get _canContinue => _page != 1 || _name.text.trim().isNotEmpty;
+  void _choose(_Path path) {
+    setState(() => _path = path);
+    _go(1);
+  }
 
-  /// Whether the current question has an answer ("Skip" otherwise).
-  bool get _answered => switch (_page) {
-    2 => _financial.isNotEmpty,
-    3 => _family.isNotEmpty,
-    4 => _style != null || _budget.text.trim().isNotEmpty,
+  /// Whether the primary button is ready on this step.
+  bool get _canContinue => switch ((_path, _page)) {
+    (_, 1) => _name.text.trim().isNotEmpty,
+    (_Path.join, 2) => _code.text.length == 6,
     _ => true,
   };
 
-  Future<void> _finish() async {
+  /// Optional steps offer Skip at the top right.
+  bool get _optional => _path == _Path.start && _page >= 2;
+
+  void _skip() {
+    switch (_page) {
+      case 3:
+        _financial.clear();
+      case 4:
+        _family.clear();
+      case 5:
+        _style = null;
+      case 6:
+        _budget.clear();
+    }
+    setState(() {});
+    _next();
+  }
+
+  void _next() => _last ? (_path == _Path.start ? _create() : _join()) : _go(_page + 1);
+
+  OnboardingProfile get _profile => OnboardingProfile(
+    partnerName: _partner.text.trim().isEmpty ? null : _partner.text.trim(),
+    stage: _stage,
+    financialGoals: [
+      for (final o in financialGoalOptions)
+        if (_financial.contains(o.key)) o.key,
+    ],
+    familyGoals: [
+      for (final o in familyGoalOptions)
+        if (_family.contains(o.key)) o.key,
+    ],
+    moneyStyle: _style,
+    monthlyBudget: _budget.text.isEmpty ? null : AmountFormatter.parse(_budget.text),
+  );
+
+  /// Makes the account and the nest. The router moves on to the recovery key
+  /// as soon as the account exists, so nothing here may touch the widget
+  /// after the first await.
+  Future<void> _create() async {
+    final session = ref.read(sessionProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     ref.read(onboardedProvider.notifier).set();
     try {
-      await ref
-          .read(sessionProvider.notifier)
-          .start(
-            _name.text,
-            OnboardingProfile(
-              partnerName: _partner.text.trim().isEmpty ? null : _partner.text.trim(),
-              stage: _stage,
-              financialGoals: [
-                for (final o in financialGoalOptions)
-                  if (_financial.contains(o.key)) o.key,
-              ],
-              familyGoals: [
-                for (final o in familyGoalOptions)
-                  if (_family.contains(o.key)) o.key,
-              ],
-              moneyStyle: _style,
-              monthlyBudget: double.tryParse(_budget.text.replaceAll(',', '')),
-            ),
-          );
+      await session.start(_name.text, _profile);
+      await session.createNest();
     } catch (e) {
-      if (mounted) showSnack(context, friendlyError(e));
+      messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Makes the account and joins the partner's nest. If the code is wrong,
+  /// the account still exists and the Pair screen asks for it again.
+  Future<void> _join() async {
+    final session = ref.read(sessionProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    final code = _code.text;
+    setState(() => _busy = true);
+    ref.read(onboardedProvider.notifier).set();
+    try {
+      await session.start(_name.text, const OnboardingProfile());
+      await session.joinNest(code);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _demo() async {
+    setState(() => _busy = true);
+    ref.read(onboardedProvider.notifier).set();
+    try {
+      await ref.read(sessionProvider.notifier).recover(MockRepository.demoKey);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  void _next() => _page == _steps ? _finish() : _go(_page + 1);
+  List<Widget> get _pages => [
+    OnboardingBody(
+      title: "Hi! What's your name?",
+      subtitle: 'A first name or nickname is perfect. No email, no password.',
+      children: [
+        TextField(
+          controller: _name,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+          maxLength: 40,
+          onSubmitted: (_) => _canContinue ? _next() : null,
+          decoration: const InputDecoration(labelText: 'What should we call you?', counterText: ''),
+        ),
+      ],
+    ),
+    if (_path == _Path.join)
+      OnboardingBody(
+        title: 'Enter the invite code',
+        subtitle: "Your partner can find it on their phone in Us. It's 6 letters and numbers.",
+        children: [CodeInput(controller: _code, onCompleted: (_) {})],
+      )
+    else ...[
+      OnboardingBody(
+        title: 'And your partner?',
+        subtitle: "We'll use their name around the app until they join.",
+        children: [
+          TextField(
+            controller: _partner,
+            textCapitalization: TextCapitalization.words,
+            maxLength: 40,
+            decoration: const InputDecoration(labelText: "Your partner's name", counterText: ''),
+          ),
+          const SizedBox(height: Space.xl),
+          const FieldLabel('Where are you two?'),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.sm,
+            children: [
+              for (final e in relationshipStages.entries)
+                ChoiceChip(label: Text(e.value), selected: _stage == e.key, onSelected: (on) => setState(() => _stage = on ? e.key : null)),
+            ],
+          ),
+        ],
+      ),
+      OnboardingBody(
+        title: 'What are you saving for?',
+        subtitle: "Pick any. We'll start a savings goal for each, and you can change targets later.",
+        children: [_GoalGrid(financialGoalOptions, selected: _financial, onToggle: _toggle(_financial))],
+      ),
+      OnboardingBody(
+        title: 'Any family plans ahead?',
+        subtitle: 'Totally optional, and it stays between you two.',
+        children: [_GoalGrid(familyGoalOptions, selected: _family, onToggle: _toggle(_family))],
+      ),
+      OnboardingBody(
+        title: 'How do you handle money?',
+        subtitle: "There's no right answer. It just helps us set things up.",
+        children: [
+          for (final e in moneyStyles.entries) ...[
+            _StyleCard(
+              title: e.value.$1,
+              subtitle: e.value.$2,
+              selected: _style == e.key,
+              onTap: () => setState(() => _style = _style == e.key ? null : e.key),
+            ),
+            const SizedBox(height: Space.md),
+          ],
+        ],
+      ),
+      OnboardingBody(
+        title: 'A monthly budget together?',
+        subtitle: "Roughly what you two spend in a month. We'll set up your first budget; change it anytime.",
+        children: [
+          AmountInput(controller: _budget, label: 'Monthly shared budget', size: TextSize.display),
+          const SizedBox(height: Space.lg),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.sm,
+            children: [
+              for (final v in const [20000.0, 30000.0, 50000.0])
+                ChoiceChip(
+                  label: Text(peso(v)),
+                  selected: AmountFormatter.parse(_budget.text) == v,
+                  onSelected: (_) => setState(() => _budget.text = AmountFormatter.format(v)),
+                ),
+            ],
+          ),
+          const SizedBox(height: Space.xl),
+          Row(
+            children: [
+              Icon(AppIcons.lock, size: 18, color: context.pn.muted),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Text(
+                  'No email, no password, no bank details. Just you two.',
+                  style: TextStyle(color: context.pn.muted, fontSize: TextSize.caption),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pn;
+    final steps = Column(
+      key: ValueKey(_path),
+      children: [
+        OnboardingTopBar(
+          progress: _page / _steps,
+          onBack: _busy ? null : () => _go(_page - 1),
+          onSkip: _optional && !_last && !_busy ? _skip : null,
+        ),
+        Expanded(
+          child: PageView(
+            controller: _controller,
+            physics: const NeverScrollableScrollPhysics(),
+            onPageChanged: (i) => setState(() => _page = i + 1),
+            children: _pages,
+          ),
+        ),
+        OnboardingActions(
+          primary: FilledButton(
+            onPressed: _busy || !_canContinue ? null : _next,
+            child: _busy
+                ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
+                : Text(
+                    _last ? (_path == _Path.start ? 'Create our nest' : 'Join nest') : 'Continue',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+          ),
+        ),
+      ],
+    );
     return Scaffold(
       body: NestBackground(
         child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: PageView(
-                  controller: _controller,
-                  physics: const NeverScrollableScrollPhysics(),
-                  onPageChanged: (i) => setState(() => _page = i),
-                  children: [
-                    const _Welcome(),
-                    _Question(
-                      step: 1,
-                      title: 'First, about you two',
-                      subtitle: 'Just first names or nicknames. No email, no password.',
-                      children: [
-                        TextField(
-                          controller: _name,
-                          textCapitalization: TextCapitalization.words,
-                          maxLength: 40,
-                          decoration: const InputDecoration(labelText: 'What should we call you?', counterText: ''),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _partner,
-                          textCapitalization: TextCapitalization.words,
-                          maxLength: 40,
-                          decoration: const InputDecoration(labelText: "Your partner's name (optional)", counterText: ''),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          'Where are you two?',
-                          style: TextStyle(fontWeight: FontWeight.w600, color: p.heading),
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final e in relationshipStages.entries)
-                              ChoiceChip(
-                                label: Text(e.value),
-                                selected: _stage == e.key,
-                                onSelected: (on) => setState(() => _stage = on ? e.key : null),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    _Question(
-                      step: 2,
-                      title: 'What are you saving for?',
-                      subtitle: "Pick any. We'll start a savings goal for each one, and you can change targets later.",
-                      children: [_GoalGrid(financialGoalOptions, selected: _financial, onToggle: _toggle(_financial))],
-                    ),
-                    _Question(
-                      step: 3,
-                      title: 'Any family plans ahead?',
-                      subtitle: 'Totally optional, and it stays between you two.',
-                      children: [
-                        _GoalGrid(familyGoalOptions, selected: _family, onToggle: _toggle(_family)),
-                        const SizedBox(height: 4),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: ChoiceChip(
-                            label: const Text('Not right now'),
-                            selected: false,
-                            onSelected: (_) {
-                              setState(_family.clear);
-                              _go(4);
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    _Question(
-                      step: 4,
-                      title: 'How do you handle money?',
-                      subtitle: 'There\'s no right answer. It just helps us set things up.',
-                      children: [
-                        for (final e in moneyStyles.entries) ...[
-                          _StyleCard(
-                            title: e.value.$1,
-                            subtitle: e.value.$2,
-                            selected: _style == e.key,
-                            onTap: () => setState(() => _style = _style == e.key ? null : e.key),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _budget,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                          onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(
-                            labelText: 'Monthly shared budget (optional)',
-                            prefixText: '₱ ',
-                            helperText: "We'll set up your first budget. Change it anytime.",
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Icon(AppIcons.lock, size: 18, color: p.muted),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'No email, no password, no bank details. Just you two.',
-                                style: TextStyle(color: p.muted, fontSize: TextSize.caption),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Padding(padding: const EdgeInsets.fromLTRB(24, 8, 24, 20), child: _page == 0 ? _welcomeActions() : _stepBar()),
-            ],
+          child: AnimatedSwitcher(
+            duration: Motion.durationOf(context, Motion.medium),
+            switchInCurve: Motion.curve,
+            child: _page == 0
+                ? _Welcome(busy: _busy, onStart: () => _choose(_Path.start), onJoin: () => _choose(_Path.join), onDemo: _demo)
+                : steps,
           ),
         ),
       ),
@@ -247,89 +337,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   ValueChanged<String> _toggle(Set<String> set) =>
       (key) => setState(() => set.contains(key) ? set.remove(key) : set.add(key));
-
-  Widget _welcomeActions() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      FilledButton(onPressed: () => _go(1), child: const Text('Get Started')),
-      const SizedBox(height: 4),
-      TextButton(onPressed: () => context.go('/restore'), child: const Text('I already have a nest')),
-      if (apiUrl.isEmpty)
-        TextButton(
-          onPressed: _busy
-              ? null
-              : () async {
-                  setState(() => _busy = true);
-                  ref.read(onboardedProvider.notifier).set();
-                  try {
-                    await ref.read(sessionProvider.notifier).recover(MockRepository.demoKey);
-                  } finally {
-                    if (mounted) setState(() => _busy = false);
-                  }
-                },
-          child: const Text('Explore the demo nest'),
-        ),
-    ],
-  );
-
-  Widget _stepBar() {
-    final p = context.pn;
-    final last = _page == _steps;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 1; i <= _steps; i++)
-              AnimatedContainer(
-                duration: Motion.medium,
-                curve: Motion.curve,
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: i == _page ? 18 : 7,
-                height: 7,
-                decoration: BoxDecoration(color: i <= _page ? p.primaryDeep : p.border, borderRadius: BorderRadius.circular(8)),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            // A solid button so the background leaves can't swallow it.
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                backgroundColor: p.surface,
-                minimumSize: const Size(104, 52),
-                side: BorderSide(color: p.border),
-              ),
-              onPressed: _busy ? null : () => _go(_page - 1),
-              icon: const Icon(AppIcons.back, size: 18),
-              label: const Text('Back'),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton(
-                onPressed: _busy || !_canContinue ? null : _next,
-                child: Text(
-                  last
-                      ? 'Create my nest'
-                      : _answered
-                      ? 'Next'
-                      : 'Skip',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
 }
 
 class _Welcome extends StatelessWidget {
-  const _Welcome();
+  const _Welcome({required this.busy, required this.onStart, required this.onJoin, required this.onDemo});
+
+  final bool busy;
+  final VoidCallback onStart;
+  final VoidCallback onJoin;
+  final VoidCallback onDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -337,67 +353,52 @@ class _Welcome extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return LayoutBuilder(
       builder: (context, c) => SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
+        padding: const EdgeInsets.fromLTRB(Space.xl, Space.xl, Space.xl, Space.lg),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: c.maxHeight),
+          constraints: BoxConstraints(minHeight: c.maxHeight - Space.xl - Space.lg),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const FadeSlideIn(child: MascotPair(width: 240, animate: true)),
-              const SizedBox(height: 24),
+              const FadeSlideIn(child: Center(child: MascotPair(width: 200, animate: true))),
+              const SizedBox(height: Space.xl),
               FadeSlideIn(
                 index: 2,
                 child: Text(
-                  'Better\nMoney, Happier\nTogether.',
+                  'Better money,\nhappier together.',
                   textAlign: TextAlign.center,
                   style: text.headlineMedium?.copyWith(color: p.primaryDeep, height: 1.15),
                 ),
               ),
-              const SizedBox(height: 16),
-              FadeSlideIn(
-                index: 4,
-                child: Text(
-                  'Plan, save, and grow —\nnot just your finances,\nbut your relationship too.',
-                  textAlign: TextAlign.center,
-                  style: text.bodyLarge?.copyWith(color: p.muted, height: 1.5),
+              const SizedBox(height: Space.xl),
+              for (final (i, (icon, tone, line)) in const [
+                (AppIcons.budget, Pastel.sage, 'One shared budget across both your wallets'),
+                (AppIcons.goalsFill, Pastel.lavender, 'Save for goals side by side'),
+                (AppIcons.heartFill, Pastel.peach, 'Money talks without the awkwardness'),
+              ].indexed)
+                FadeSlideIn(
+                  index: 3 + i,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: Space.md),
+                    child: Row(
+                      children: [
+                        PastelIcon(icon, tone: tone, size: 40),
+                        const SizedBox(width: Space.md),
+                        Expanded(child: Text(line, style: text.bodyLarge)),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+              const SizedBox(height: Space.lg),
+              FilledButton(onPressed: busy ? null : onStart, child: const Text('Start our nest')),
+              const SizedBox(height: Space.sm),
+              OutlinedButton(onPressed: busy ? null : onJoin, child: const Text('I have an invite code')),
+              const SizedBox(height: Space.xs),
+              TextButton(onPressed: busy ? null : () => context.go('/restore'), child: const Text('I already have a nest')),
+              if (apiUrl.isEmpty) TextButton(onPressed: busy ? null : onDemo, child: const Text('Explore the demo nest')),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-/// One onboarding question: step, title, helper text and its controls.
-class _Question extends StatelessWidget {
-  const _Question({required this.step, required this.title, required this.subtitle, required this.children});
-
-  final int step;
-  final String title;
-  final String subtitle;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.pn;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-      children: [
-        Text(
-          'STEP $step OF 4',
-          style: TextStyle(color: p.muted, fontSize: TextSize.caption, fontWeight: FontWeight.w700, letterSpacing: 0.8),
-        ),
-        const SizedBox(height: 8),
-        FadeSlideIn(
-          child: Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: p.heading)),
-        ),
-        const SizedBox(height: 8),
-        Text(subtitle, style: TextStyle(color: p.muted, height: 1.4)),
-        const SizedBox(height: 20),
-        ...children,
-      ],
     );
   }
 }
@@ -413,10 +414,11 @@ class _GoalGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final width = (c.maxWidth - 10) / 2;
+        // Two per row: the gap must come out of the width, or they wrap one by one.
+        final width = (c.maxWidth - Space.md) / 2;
         return Wrap(
-          spacing: 12,
-          runSpacing: 12,
+          spacing: Space.md,
+          runSpacing: Space.md,
           children: [
             for (final o in options)
               SizedBox(
@@ -453,18 +455,28 @@ class _GoalTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: selected ? p.primary : p.border, width: selected ? 1.5 : 1),
           ),
-          child: Row(
+          // Icon above the label, so long words get the tile's full width.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GoalArt(option.icon, size: 36),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  option.label,
-                  maxLines: 2,
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: TextSize.body),
-                ),
+              Row(
+                children: [
+                  GoalArt(option.icon, size: 36),
+                  const Spacer(),
+                  AnimatedOpacity(
+                    opacity: selected ? 1 : 0,
+                    duration: Motion.fast,
+                    child: Icon(AppIcons.checkFill, size: 20, color: p.primary),
+                  ),
+                ],
               ),
-              if (selected) Icon(AppIcons.checkFill, size: 18, color: p.primary),
+              const SizedBox(height: Space.sm),
+              Text(
+                option.label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: TextSize.body),
+              ),
             ],
           ),
         ),

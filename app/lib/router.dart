@@ -18,19 +18,20 @@ import 'features/feelings/check_in_screen.dart';
 import 'features/feelings/feelings_screen.dart';
 import 'features/goals/goals_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/onboarding/invite_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
+import 'features/onboarding/ready_screen.dart';
 import 'features/onboarding/recovery_key_screen.dart';
 import 'features/onboarding/restore_screen.dart';
 import 'features/planner/planner_screen.dart';
 import 'features/shell/main_shell.dart';
 import 'features/talks/money_talks_screen.dart';
-import 'features/theme_select/theme_select_screen.dart';
 import 'features/us/personalize_screen.dart';
 import 'features/us/us_screen.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 
-const _setupRoutes = ['/splash', '/onboarding', '/restore', '/recovery-key', '/pair', '/theme'];
+const _setupRoutes = ['/splash', '/onboarding', '/restore', '/recovery-key', '/pair', '/invite', '/ready'];
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -62,7 +63,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (ref.read(pendingRecoveryKeyProvider) != null) return guard(loc, '/recovery-key');
       if (me.couple == null) return guard(loc, '/pair');
-      if (!ref.read(themeChosenProvider)) return guard(loc, '/theme');
+      // Last setup steps: the one who made the nest invites their partner
+      // first; whoever joined goes straight to the welcome.
+      if (!ref.read(themeChosenProvider)) {
+        if (loc == '/invite' || loc == '/ready') return null;
+        return me.partner == null ? '/invite' : '/ready';
+      }
       if (!_setupRoutes.contains(loc)) return null;
       final from = state.uri.queryParameters['from'];
       return from != null && from.startsWith('/') && !_setupRoutes.contains(Uri.parse(from).path) ? from : '/home';
@@ -73,7 +79,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/restore', pageBuilder: (_, state) => _page(state, const RestoreScreen())),
       GoRoute(path: '/recovery-key', pageBuilder: (_, state) => _page(state, const RecoveryKeyScreen())),
       GoRoute(path: '/pair', pageBuilder: (_, state) => _page(state, const PairScreen())),
-      GoRoute(path: '/theme', pageBuilder: (_, state) => _page(state, const ThemeSelectScreen())),
+      GoRoute(path: '/invite', pageBuilder: (_, state) => _page(state, const InviteScreen())),
+      GoRoute(path: '/ready', pageBuilder: (_, state) => _page(state, const ReadyScreen())),
       GoRoute(
         path: '/add',
         parentNavigatorKey: _rootKey,
