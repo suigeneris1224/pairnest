@@ -79,15 +79,14 @@ void main() {
   testWidgets('welcome → explore the demo nest → home dashboard', (tester) async {
     await _pumpApp(tester, {});
 
-    expect(find.text('Better\nMoney, Happier\nTogether.'), findsOneWidget);
+    expect(find.text('Better money,\nhappier together.'), findsOneWidget);
     expect(find.text('Email'), findsNothing);
+    await tester.ensureVisible(find.text('Explore the demo nest'));
+    await tester.pump();
     await tester.tap(find.text('Explore the demo nest'));
     await _settle(tester);
 
-    expect(find.text('Make it yours'), findsOneWidget);
-    await tester.tap(find.text('Lavender'));
-    await tester.tap(find.text('Continue'));
-    await _settle(tester);
+    // An existing nest already has its theme: straight to Home.
 
     expect(find.text('Alex & Sam'), findsOneWidget);
     expect(find.text('Left to spend'), findsOneWidget);
@@ -476,7 +475,7 @@ void main() {
     expect((await resolve(repo.transactions(month: now))).where((t) => t.title == 'Internet'), isEmpty);
   });
 
-  testWidgets('onboarding asks about you two and turns the answers into your nest', (tester) async {
+  testWidgets('starting a nest: a few questions, the recovery key, the invite, then a ready nest', (tester) async {
     final repo = MockRepository(latency: Duration.zero, seed: false);
     final container = await _pumpApp(tester, {}, repo: repo);
     Future<T> resolve<T>(Future<T> f) async {
@@ -484,53 +483,68 @@ void main() {
       return f;
     }
 
-    await tester.tap(find.text('Get Started'));
+    FilledButton primary(String label) => tester.widget<FilledButton>(find.widgetWithText(FilledButton, label));
+    Future<void> next([String label = 'Continue']) async {
+      await tester.tap(find.widgetWithText(FilledButton, label));
+      await _settle(tester);
+    }
+
+    await tester.tap(find.text('Start our nest'));
     await _settle(tester);
-    expect(find.text('First, about you two'), findsOneWidget);
-    // A name is required.
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Next')).onPressed, isNull);
+    expect(find.text("Hi! What's your name?"), findsOneWidget);
+    // A name is required, and there's no Skip.
+    expect(primary('Continue').onPressed, isNull);
+    expect(find.text('Skip'), findsNothing);
     await tester.enterText(find.widgetWithText(TextField, 'What should we call you?'), 'Alex');
-    await tester.enterText(find.widgetWithText(TextField, "Your partner's name (optional)"), 'Sam');
+    await tester.pump();
+    await next();
+
+    expect(find.text('And your partner?'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, "Your partner's name"), 'Sam');
     await tester.tap(find.text('Married'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
-    await _settle(tester);
+    await next();
 
     expect(find.text('What are you saving for?'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Skip'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
     await tester.tap(find.text('Emergency fund'));
     await tester.tap(find.text('Travel'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
-    await _settle(tester);
+    await next();
 
     expect(find.text('Any family plans ahead?'), findsOneWidget);
     await tester.tap(find.text('Having kids'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
-    await _settle(tester);
+    await next();
 
     expect(find.text('How do you handle money?'), findsOneWidget);
     await tester.tap(find.text('Partly shared'));
-    await tester.enterText(find.widgetWithText(TextField, 'Monthly shared budget (optional)'), '30000');
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Create my nest'));
-    await _settle(tester);
+    await next();
+
+    expect(find.text('A monthly budget together?'), findsOneWidget);
+    await tester.tap(find.text('₱30,000'));
+    await tester.pump();
+    await next('Create our nest');
 
     expect(find.text('Save your recovery key'), findsOneWidget);
-    expect(find.text('K7QM-2WXP-9DTR-H4NB'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNull);
-    await tester.tap(find.text("I've saved my recovery key"));
+    expect(find.text('K7QM'), findsOneWidget);
+    expect(primary('Continue').onPressed, isNull);
+    await tester.tap(find.text("I've saved it somewhere safe"));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await next();
+
+    expect(find.text('Invite Sam'), findsOneWidget);
+    expect(find.text('NEST01'), findsOneWidget);
+    await tester.tap(find.text("I'll do it later"));
     await _settle(tester);
 
-    expect(find.text("Hi Alex! Let's build your nest"), findsOneWidget);
-    expect(find.text('Join Sam'), findsOneWidget);
-    await tester.tap(find.text('Create our nest'));
-    await _settle(tester);
-    expect(find.text('Make it yours'), findsOneWidget);
-    await tester.tap(find.text('Continue'));
+    expect(find.text('Your nest is ready'), findsOneWidget);
+    expect(find.text('Monthly budget'), findsOneWidget);
+    expect(find.text('Emergency Fund'), findsOneWidget);
+    await tester.ensureVisible(find.text('Go to our nest'));
+    await tester.pump();
+    await tester.tap(find.text('Go to our nest'));
     await _settle(tester);
 
     expect(find.text('Alex & Sam'), findsOneWidget);
@@ -538,6 +552,61 @@ void main() {
     final goals = (await resolve(repo.goals())).map((g) => g.name).toList();
     expect(goals, unorderedEquals(['Emergency Fund', 'Travel Fund', 'Baby Fund']));
     expect(container.read(sessionProvider).value!.couple!.stage, 'married');
+  });
+
+  testWidgets('joining a partner: only a name and the code, then their nest', (tester) async {
+    await _pumpApp(tester, {}, repo: MockRepository(latency: Duration.zero, seed: false));
+
+    await tester.tap(find.text('I have an invite code'));
+    await _settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'What should we call you?'), 'Alex');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await _settle(tester);
+
+    expect(find.text('Enter the invite code'), findsOneWidget);
+    expect(find.text('What are you saving for?'), findsNothing);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Join nest')).onPressed, isNull);
+    await tester.enterText(find.byType(TextField).last, 'nest01');
+    await tester.pump();
+    expect(find.text('N'), findsOneWidget, reason: 'upper-cased into the boxes');
+    await tester.tap(find.widgetWithText(FilledButton, 'Join nest'));
+    await _settle(tester);
+
+    expect(find.text('Save your recovery key'), findsOneWidget);
+    await tester.tap(find.text("I've saved it somewhere safe"));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await _settle(tester);
+
+    // No invite (they're already two) and no theme picker (it's shared).
+    expect(find.text("Welcome to Sam's nest"), findsOneWidget);
+    expect(find.text('Pick your colours'), findsNothing);
+    await tester.tap(find.text('Go to our nest'));
+    await _settle(tester);
+    expect(find.text('Left to spend'), findsOneWidget);
+  });
+
+  testWidgets('a recovery key not yet confirmed comes back after the app restarts', (tester) async {
+    final repo = MockRepository(latency: Duration.zero, seed: false);
+    final container = await _pumpApp(tester, {}, repo: repo);
+    final start = container.read(sessionProvider.notifier).start('Alex', const OnboardingProfile());
+    await _settle(tester);
+    await start;
+    expect(find.text('Save your recovery key'), findsOneWidget);
+
+    // The app is closed on the key screen: the session reloads from scratch.
+    container.invalidate(pendingRecoveryKeyProvider);
+    container.invalidate(sessionProvider);
+    await _settle(tester);
+    expect(container.read(pendingRecoveryKeyProvider), 'K7QM-2WXP-9DTR-H4NB');
+    expect(find.text('Save your recovery key'), findsOneWidget);
+
+    await tester.tap(find.text("I've saved it somewhere safe"));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await _settle(tester);
+    expect(await repo.pendingRecoveryKey(), isNull, reason: 'forgotten once confirmed');
   });
 
   testWidgets('a recovery key brings you back into your nest', (tester) async {
@@ -549,7 +618,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'ABCD1234');
     await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await _settle(tester);
-    expect(find.text('Make it yours'), findsOneWidget, reason: 'an 8-character partner code signs you in');
+    expect(find.text('Left to spend'), findsOneWidget, reason: 'an 8-character partner code signs you straight back in');
   });
 
   testWidgets('a wrong recovery key is refused', (tester) async {
@@ -617,7 +686,7 @@ void main() {
     await tester.tap(deleteButton);
     await _settle(tester);
     expect(container.read(sessionProvider).value, isNull);
-    expect(find.text('Better\nMoney, Happier\nTogether.'), findsOneWidget);
+    expect(find.text('Better money,\nhappier together.'), findsOneWidget);
   });
 
   test('a partner who deleted their account is "Former partner" and never the payer', () {

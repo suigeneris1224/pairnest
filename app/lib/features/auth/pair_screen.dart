@@ -96,12 +96,7 @@ class _PairScreenState extends ConsumerState<PairScreen> {
                     children: [
                       Text(partner == null ? 'Join your partner' : 'Join $partner', style: text.titleMedium),
                       const SizedBox(height: 12),
-                      TextField(
-                        controller: _code,
-                        textCapitalization: TextCapitalization.characters,
-                        maxLength: 6,
-                        decoration: const InputDecoration(labelText: 'Invite code', counterText: '', hintText: 'e.g. NEST01'),
-                      ),
+                      CodeInput(controller: _code, onCompleted: (code) => _busy ? null : _run(() => session.joinNest(code))),
                       const SizedBox(height: 12),
                       OutlinedButton(
                         onPressed: _busy ? null : () => _run(() => session.joinNest(_code.text)),

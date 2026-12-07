@@ -79,6 +79,11 @@ class SessionNotifier extends AsyncNotifier<Me?> {
   Future<Me?> build() async {
     final me = await _repo.restoreSession();
     _syncTheme(me);
+    // A recovery key not yet confirmed as saved comes back after a restart.
+    if (me != null) {
+      final pending = await _repo.pendingRecoveryKey();
+      if (pending != null) ref.read(pendingRecoveryKeyProvider.notifier).show(pending);
+    }
     return me;
   }
 
@@ -97,16 +102,26 @@ class SessionNotifier extends AsyncNotifier<Me?> {
   /// the user has seen it.
   Future<void> start(String name, OnboardingProfile profile) => _run(() async {
     final result = await _repo.start(name, profile);
+    await _repo.setPendingRecoveryKey(result.recoveryKey);
     ref.read(pendingRecoveryKeyProvider.notifier).show(result.recoveryKey);
     return result.me;
   });
 
-  Future<void> recover(String key) => _run(() => _repo.recover(key));
+  /// Back into an existing nest: its theme is already chosen.
+  Future<void> recover(String key) => _run(() async {
+    final me = await _repo.recover(key);
+    ref.read(themeChosenProvider.notifier).set();
+    return me;
+  });
 
   /// Replaces the signed-in user, e.g. after a new profile photo.
   void updateMe(Me me) => state = AsyncData(me);
 
-  Future<void> redeemRelink(String code) => _run(() => _repo.redeemRelink(code));
+  Future<void> redeemRelink(String code) => _run(() async {
+    final me = await _repo.redeemRelink(code);
+    ref.read(themeChosenProvider.notifier).set();
+    return me;
+  });
 
   Future<void> createNest() => _run(() => _repo.createNest(ref.read(themeProvider).id));
 
@@ -126,6 +141,7 @@ class SessionNotifier extends AsyncNotifier<Me?> {
   /// whoever signs in next starts clean. This phone's own choices (theme,
   /// hidden amounts) stay.
   void signedOut() {
+    _repo.setPendingRecoveryKey(null);
     for (final p in _accountProviders) {
       ref.invalidate(p);
     }
@@ -147,7 +163,11 @@ class PendingRecoveryKey extends Notifier<String?> {
 
   void show(String key) => state = key;
 
-  void saved() => state = null;
+  /// The user confirmed they saved it: forget it on this phone too.
+  void saved() {
+    state = null;
+    ref.read(repositoryProvider).setPendingRecoveryKey(null);
+  }
 }
 
 final pendingRecoveryKeyProvider = NotifierProvider<PendingRecoveryKey, String?>(PendingRecoveryKey.new);
