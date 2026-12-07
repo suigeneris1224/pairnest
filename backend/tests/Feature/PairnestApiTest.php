@@ -485,6 +485,21 @@ class PairnestApiTest extends TestCase
         $this->deleteJson("/api/v1/paydays/{$id}")->assertNoContent();
     }
 
+    public function test_seabank_wallets_are_now_maribank(): void
+    {
+        [, $alex] = $this->pair();
+        Sanctum::actingAs($alex);
+
+        // An older app build still sends SeaBank: it's saved as MariBank.
+        $this->postJson('/api/v1/wallets', ['name' => 'Savings', 'kind' => 'debit', 'provider' => 'seabank'])
+            ->assertCreated()
+            ->assertJsonPath('provider', 'maribank');
+        $this->postJson('/api/v1/wallets', ['name' => 'Atome', 'kind' => 'credit', 'provider' => 'atome'])
+            ->assertCreated()
+            ->assertJsonPath('provider', 'atome');
+        $this->postJson('/api/v1/wallets', ['name' => 'Nope', 'kind' => 'debit', 'provider' => 'nope'])->assertUnprocessable();
+    }
+
     public function test_wallets_keep_a_running_balance(): void
     {
         [, $alex, $sam] = $this->pair();

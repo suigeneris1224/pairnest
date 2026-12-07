@@ -14,6 +14,7 @@ import '../theme/palettes.dart';
 import '../theme/tokens.dart';
 import 'categories.dart';
 import 'common.dart';
+import 'wallet_brands.dart';
 
 /// Building blocks for the dashboard design's look: watercolor backdrop,
 /// deep-green hero cards, pastel icon badges and soft section cards.
@@ -1400,6 +1401,8 @@ class WalletCard extends StatefulWidget {
     this.onTap,
     this.colors,
     this.accent,
+    this.face = CardFace.gradient,
+    this.logo,
     this.emblem,
     this.corner,
     this.cardRatio = WalletCard.ratio,
@@ -1430,8 +1433,14 @@ class WalletCard extends StatefulWidget {
   /// Light, base and dark gradient stops; the theme's colour when null.
   final List<Color>? colors;
 
-  /// A thin stripe along the top in a brand's second colour.
+  /// The brand's second colour, used by [face].
   final Color? accent;
+
+  /// How the face is painted after the brand's real card.
+  final CardFace face;
+
+  /// A brand logo asset, shown on a small tile before [title].
+  final String? logo;
 
   /// Replaces the chip and contactless mark, e.g. a phone for e-wallets.
   final Widget? emblem;
@@ -1507,7 +1516,7 @@ class _WalletCardState extends State<WalletCard> {
             child: Stack(
               children: [
                 const Positioned.fill(child: CustomPaint(painter: _WavePainter())),
-                if (widget.accent != null) Positioned(top: 0, left: 0, right: 0, height: 5, child: ColoredBox(color: widget.accent!)),
+                if (widget.accent != null) ..._faceLayers(widget.face, widget.accent!),
                 // Diagonal sheen, like light across a card.
                 Positioned.fill(
                   child: DecoratedBox(
@@ -1530,6 +1539,7 @@ class _WalletCardState extends State<WalletCard> {
                       children: [
                         Row(
                           children: [
+                            if (widget.logo != null) ...[BankLogo(widget.logo!, size: 28), const SizedBox(width: 8)],
                             Expanded(
                               child: Text(
                                 widget.title,
@@ -1597,6 +1607,91 @@ class _WalletCardState extends State<WalletCard> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The brand touches over a card's base gradient: a stripe, a neon glow
+/// and edge, or a second-colour corner.
+List<Widget> _faceLayers(CardFace face, Color accent) => switch (face) {
+  CardFace.gradient => const [],
+  CardFace.stripe => [Positioned(top: 0, left: 0, right: 0, height: 5, child: ColoredBox(color: accent))],
+  CardFace.ink => [
+    Positioned(
+      right: -60,
+      bottom: -80,
+      width: 240,
+      height: 240,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [accent.withValues(alpha: 0.42), accent.withValues(alpha: 0)]),
+        ),
+      ),
+    ),
+    Positioned(left: 0, right: 0, bottom: 0, height: 4, child: ColoredBox(color: accent)),
+  ],
+  CardFace.duo => [Positioned.fill(child: CustomPaint(painter: _DuoPainter(accent)))],
+};
+
+/// A second-colour wedge in the card's lower right, away from the text.
+class _DuoPainter extends CustomPainter {
+  const _DuoPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final path = Path()
+      ..moveTo(w * 0.58, h)
+      ..lineTo(w, h * 0.30)
+      ..lineTo(w, h)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.9));
+    final edge = Path()
+      ..moveTo(w * 0.50, h)
+      ..lineTo(w, h * 0.18);
+    canvas.drawPath(
+      edge,
+      Paint()
+        ..color = color.withValues(alpha: 0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DuoPainter old) => old.color != color;
+}
+
+/// A brand's logo on a small rounded white tile.
+class BankLogo extends StatelessWidget {
+  const BankLogo(this.asset, {super.key, this.size = 28, this.round = false});
+
+  final String asset;
+  final double size;
+
+  /// A circle (pickers) rather than a rounded square (cards).
+  final bool round;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = round ? BorderRadius.circular(size) : BorderRadius.circular(size * 0.24);
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: radius,
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 4, offset: const Offset(0, 1))],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Image.asset(asset, fit: BoxFit.cover, filterQuality: FilterQuality.medium, cacheWidth: (size * 3).round()),
         ),
       ),
     );
