@@ -396,7 +396,7 @@ class AmountFormatter extends TextInputFormatter {
 }
 
 /// The amount being entered, as the page's headline: a large centred ₱
-/// figure on a soft panel that tints while focused. [shake] bumps to shake
+/// figure on a soft panel that deepens while focused (no outline). [shake] bumps to shake
 /// it when the amount can't be saved.
 class AmountInput extends StatefulWidget {
   const AmountInput({
@@ -449,9 +449,8 @@ class _AmountInputState extends State<AmountInput> {
               duration: Motion.durationOf(context, Motion.fast),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
               decoration: BoxDecoration(
-                color: p.soft.withValues(alpha: focused ? 0.75 : 0.45),
+                color: p.soft.withValues(alpha: focused ? 0.8 : 0.45),
                 borderRadius: BorderRadius.circular(Radii.card),
-                border: Border.all(color: focused ? p.primary : Colors.transparent, width: 1.5),
               ),
               child: Column(
                 children: [
