@@ -67,6 +67,8 @@ class BankCard extends ConsumerWidget {
         number: wallet.last4 ?? '',
         colors: brand.colors,
         accent: brand.accent,
+        face: brand.face,
+        logo: brand.logo,
         emblem: wallet.kind == 'debit' || wallet.kind == 'credit' || wallet.kind == 'bank' ? null : _emblem(wallet),
         onTap: onTap,
         trailing: wallet.isShared
@@ -156,7 +158,10 @@ class MiniWalletCard extends ConsumerWidget {
             onTap: onTap,
             child: Stack(
               children: [
-                if (brand.accent != null) Positioned(top: 0, left: 0, right: 0, height: 3, child: ColoredBox(color: brand.accent!)),
+                if (brand.accent != null)
+                  brand.face == CardFace.stripe
+                      ? Positioned(top: 0, left: 0, right: 0, height: 3, child: ColoredBox(color: brand.accent!))
+                      : Positioned(left: 0, right: 0, bottom: 0, height: 3, child: ColoredBox(color: brand.accent!)),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                   child: Column(
@@ -164,6 +169,7 @@ class MiniWalletCard extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
+                          if (brand.logo != null) ...[BankLogo(brand.logo!, size: 18), const SizedBox(width: 6)],
                           Expanded(
                             child: Text(
                               wallet.name,
@@ -214,7 +220,24 @@ class BrandBadge extends StatelessWidget {
   final bool selected;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final logo = brand.logo;
+    if (logo != null) {
+      return Container(
+        decoration: selected
+            ? BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Theme.of(context).colorScheme.onSurface, width: 2.5),
+              )
+            : null,
+        padding: EdgeInsets.all(selected ? 2 : 0),
+        child: BankLogo(logo, size: selected ? size - 9 : size, round: true),
+      );
+    }
+    return _initials(context);
+  }
+
+  Widget _initials(BuildContext context) => Container(
     width: size,
     height: size,
     alignment: Alignment.center,

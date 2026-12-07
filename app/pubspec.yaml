@@ -70,6 +70,8 @@ flutter:
 
   assets:
     - assets/brand/
+    # Bank and e-wallet logos (see assets/brands/SOURCES.md).
+    - assets/brands/
 
   # Inter and Nunito (SIL OFL, see assets/fonts/*/OFL.txt), bundled so the
   # first launch never waits on the network or swaps fonts.

@@ -12,13 +12,18 @@ class Wallet extends Model
 {
     public const KINDS = ['cash', 'ewallet', 'debit', 'credit', 'bank'];
 
-    /** Local banks and e-wallets; the app colours each card by its provider. */
+    /** Local banks, e-wallets and pay-later apps; the app styles each card by its provider. */
     public const PROVIDERS = [
-        'gcash', 'maya', 'grabpay', 'shopeepay', 'coins',
-        'maribank', 'gotyme', 'tonik', 'uno', 'cimb', 'seabank',
+        'gcash', 'maya', 'grabpay', 'shopeepay', 'coins', 'palawanpay', 'lazadawallet', 'diskartech',
+        'maribank', 'gotyme', 'tonik', 'uno', 'cimb', 'uniondigital', 'ofbank', 'mayabank', 'komo',
+        'atome', 'billease', 'homecredit', 'ggives',
         'bpi', 'bdo', 'metrobank', 'unionbank', 'securitybank', 'landbank', 'pnb', 'rcbc', 'chinabank', 'eastwest', 'psbank', 'aub',
+        'maybank', 'hsbc', 'dbp', 'bankcom', 'sterling', 'pbcom', 'bdonetwork',
         'cash', 'other',
     ];
+
+    /** Old provider keys still sent by older app builds, and what they are now. */
+    public const RENAMED_PROVIDERS = ['seabank' => 'maribank'];
 
     protected $fillable = ['user_id', 'name', 'kind', 'provider', 'last4', 'opening_balance', 'show_balance_to_partner', 'builtin', 'archived_at'];
 

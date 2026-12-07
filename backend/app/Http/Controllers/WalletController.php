@@ -109,6 +109,11 @@ class WalletController extends Controller
     private function validated(Request $request, bool $partial = false): array
     {
         $req = $partial ? 'sometimes' : 'required';
+        // SeaBank is now MariBank; older app builds still send the old key.
+        $provider = $request->input('provider');
+        if (is_string($provider) && isset(Wallet::RENAMED_PROVIDERS[$provider])) {
+            $request->merge(['provider' => Wallet::RENAMED_PROVIDERS[$provider]]);
+        }
 
         return $request->validate([
             'name' => [$req, 'string', 'max:60'],
