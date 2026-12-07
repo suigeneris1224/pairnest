@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../format.dart';
 
@@ -262,4 +263,20 @@ class AnimatedProgressValue extends StatelessWidget {
     curve: Motion.curve,
     builder: (context, v, _) => builder(context, v),
   );
+}
+
+/// The app's haptic vocabulary, so every screen taps back the same way on
+/// iOS and Android. Never used for scrolling.
+abstract final class Haptics {
+  /// Moving between choices: tabs, chips, wheels, toggles.
+  static Future<void> selection() => HapticFeedback.selectionClick();
+
+  /// A small confirmation: undo, a light press.
+  static Future<void> light() => HapticFeedback.lightImpact();
+
+  /// Something worked: saved, goal reached.
+  static Future<void> success() => HapticFeedback.mediumImpact();
+
+  /// Something can't be done: an amount that won't save.
+  static Future<void> warning() => HapticFeedback.heavyImpact();
 }

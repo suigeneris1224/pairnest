@@ -244,6 +244,54 @@ class CoupleAvatars extends StatelessWidget {
 }
 
 /// Title with a back arrow, like the mockup's sub-screens.
+/// Tracks whether the page's main list has scrolled under its header, so
+/// [PageHeader] can collapse its large title and show a bar, the way iOS
+/// navigation bars and Material 3 top app bars do.
+class ScrollEdgeScope extends StatefulWidget {
+  const ScrollEdgeScope({super.key, required this.child});
+
+  final Widget child;
+
+  /// Whether content is scrolled under the header of the page around [context].
+  static bool scrolledUnder(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_ScrollEdge>()?.under ?? false;
+
+  @override
+  State<ScrollEdgeScope> createState() => _ScrollEdgeScopeState();
+}
+
+class _ScrollEdgeScopeState extends State<ScrollEdgeScope> {
+  var _under = false;
+
+  bool _onScroll(ScrollNotification n) {
+    // Only the page's own vertical list, not carousels or nested lists.
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final offset = n.metrics.pixels - n.metrics.minScrollExtent;
+    // Hysteresis: collapsing shrinks the header and grows the list, which
+    // must not bounce it straight back open.
+    final under = _under ? offset > 4 : offset > 24;
+    if (under != _under) setState(() => _under = under);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => NotificationListener<ScrollNotification>(
+    onNotification: _onScroll,
+    child: _ScrollEdge(under: _under, child: widget.child),
+  );
+}
+
+class _ScrollEdge extends InheritedWidget {
+  const _ScrollEdge({required this.under, required super.child});
+
+  final bool under;
+
+  @override
+  bool updateShouldNotify(_ScrollEdge old) => old.under != under;
+}
+
+/// A page's title row. Tab roots ([showBack] false) open with a large title
+/// that shrinks once the list scrolls under it; every header then gets a
+/// bar with a hairline, so the edge between header and content stays clear.
 class PageHeader extends StatelessWidget {
   const PageHeader(this.title, {super.key, this.trailing, this.showBack = true, this.onBack});
 
@@ -257,20 +305,41 @@ class PageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
-    return Padding(
+    // A full-screen modal (Add Expense) closes with ✕ rather than going back.
+    final route = ModalRoute.of(context);
+    final modal = route is PageRoute && route.fullscreenDialog;
+    final p = context.pn;
+    final text = Theme.of(context).textTheme;
+    final under = ScrollEdgeScope.scrolledUnder(context);
+    final large = !showBack && !under;
+    final duration = Motion.reduced(context) ? Duration.zero : Motion.fast;
+    return AnimatedContainer(
+      duration: duration,
+      curve: Motion.curve,
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      decoration: BoxDecoration(
+        color: under ? p.surface.withValues(alpha: 0.92) : p.surface.withValues(alpha: 0),
+        border: Border(bottom: BorderSide(color: under ? p.border : p.border.withValues(alpha: 0), width: 0.5)),
+      ),
       child: Row(
         children: [
           if (showBack)
             IconButton(
-              tooltip: 'Back',
-              icon: const Icon(AppIcons.back),
+              tooltip: modal ? 'Close' : 'Back',
+              icon: Icon(modal ? AppIcons.close : AppIcons.back),
               // Opened via a deep link there's nothing to pop, so head home.
               onPressed: onBack ?? () => canPop ? Navigator.of(context).pop() : context.go('/home'),
             )
           else
             const SizedBox(width: 12),
-          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+          Expanded(
+            child: AnimatedDefaultTextStyle(
+              duration: duration,
+              curve: Motion.curve,
+              style: (large ? text.headlineMedium : text.titleLarge)!,
+              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ),
           ?trailing,
         ],
       ),

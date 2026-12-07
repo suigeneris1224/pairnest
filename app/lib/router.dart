@@ -1,8 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/motion/motion.dart';
+import 'core/platform.dart';
 import 'data/models.dart';
 import 'data/providers.dart';
 import 'features/activity/activity_screen.dart';
@@ -166,30 +168,20 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-/// Fade + slight rise between screens; [sheet] screens slide up from below.
+/// The platform's own page: on iOS a Cupertino page you can swipe back
+/// from the left edge; on Android a Material page with the predictive-back
+/// animation (see the theme's page transitions). [sheet] screens open as a
+/// full-screen modal: up from the bottom on iOS, closed with ✕.
 Page<void> _page(GoRouterState state, Widget child, {bool sheet = false}) {
-  return CustomTransitionPage<void>(
-    key: state.pageKey,
-    child: child,
-    transitionDuration: Motion.medium,
-    reverseTransitionDuration: Motion.fast + const Duration(milliseconds: 60),
-    transitionsBuilder: (context, animation, secondary, child) {
-      if (Motion.reduced(context)) return child;
-      final curved = CurvedAnimation(parent: animation, curve: Motion.curve, reverseCurve: Curves.easeInCubic);
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween(begin: Offset(0, sheet ? 0.12 : 0.03), end: Offset.zero).animate(curved),
-          child: child,
-        ),
-      );
-    },
-  );
+  if (isCupertinoPlatform) return CupertinoPage<void>(key: state.pageKey, fullscreenDialog: sheet, child: child);
+  return MaterialPage<void>(key: state.pageKey, fullscreenDialog: sheet, child: child);
 }
 
 /// Grows the new screen out of [origin] (a tapped row), rounding off as it
-/// opens, and shrinks back into it on close.
+/// opens, and shrinks back into it on close. iOS keeps its native page so
+/// the edge swipe still goes back.
 Page<void> _expandPage(GoRouterState state, Widget child, Rect origin) {
+  if (isCupertinoPlatform) return _page(state, child);
   return CustomTransitionPage<void>(
     key: state.pageKey,
     child: child,

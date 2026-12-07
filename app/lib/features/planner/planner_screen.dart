@@ -75,7 +75,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               ),
               Expanded(
                 child: switch (plans) {
-                  AsyncData(:final value) => RefreshIndicator(
+                  AsyncData(:final value) => RefreshIndicator.adaptive(
                     onRefresh: () => ref.refresh(plansProvider.future),
                     child: _tab == 0 ? _upcoming(value) : _calendar(value),
                   ),
@@ -373,15 +373,13 @@ class _PlanEditorState extends ConsumerState<_PlanEditor> {
 
   Future<void> _pickWhen() async {
     final now = DateTime.now();
-    final date = await showDatePicker(
-      context: context,
-      initialDate: _when ?? now,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 30),
+    final picked = await pickDateTime(
+      context,
+      initial: _when ?? DateTime(now.year, now.month, now.day, 19),
+      first: DateTime(now.year - 1),
+      last: DateTime(now.year + 30),
     );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_when ?? DateTime(0, 1, 1, 19)));
-    setState(() => _when = DateTime(date.year, date.month, date.day, time?.hour ?? 19, time?.minute ?? 0));
+    if (picked != null && mounted) setState(() => _when = picked);
   }
 
   Future<void> _save() async {

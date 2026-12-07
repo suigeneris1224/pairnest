@@ -36,7 +36,7 @@ class NestBackground extends StatelessWidget {
         Positioned.fill(
           child: RepaintBoundary(child: CustomPaint(painter: _BackdropPainter(p.primary, p.accent, p.isDark))),
         ),
-        child,
+        ScrollEdgeScope(child: child),
       ],
     );
   }
@@ -295,7 +295,7 @@ class _ActionTileState extends State<ActionTile> {
       onPointerCancel: (_) => _set(false),
       child: PairnestCard(
         onTap: () {
-          HapticFeedback.selectionClick();
+          Haptics.selection();
           widget.onTap();
         },
         padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),

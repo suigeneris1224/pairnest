@@ -1,7 +1,6 @@
 import '../../core/pref_keys.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_icons.dart';
@@ -79,12 +78,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
+    final picked = await pickDate(context, initial: _date, first: DateTime(2020), last: DateTime.now().add(const Duration(days: 365)));
     if (picked != null) setState(() => _date = picked);
   }
 
@@ -93,7 +87,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     final amount = AmountFormatter.parse(_amount.text);
     if (amount == null || amount <= 0) {
       setState(() => _amountShake++);
-      HapticFeedback.mediumImpact();
+      Haptics.warning();
       showSnack(context, 'Enter an amount greater than zero.');
       return;
     }
@@ -148,7 +142,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   /// firm tap, held for a beat (skipped under reduced motion).
   Future<void> _celebrate() async {
     if (!mounted) return;
-    HapticFeedback.mediumImpact();
+    Haptics.success();
     setState(() => _done = true);
     if (!Motion.reduced(context)) await Future<void>.delayed(const Duration(milliseconds: 360));
   }
@@ -458,7 +452,7 @@ class _Payer extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(Radii.tile),
         onTap: () {
-          if (!selected) HapticFeedback.selectionClick();
+          if (!selected) Haptics.selection();
           onTap();
         },
         child: Padding(

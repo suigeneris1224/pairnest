@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -181,7 +180,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                 child: switch (goals) {
                   AsyncData(:final value) =>
                     value.isEmpty
-                        ? RefreshIndicator(
+                        ? RefreshIndicator.adaptive(
                             onRefresh: () => ref.refresh(goalsProvider.future),
                             child: EmptyState(
                               title: 'Dream something together',
@@ -190,7 +189,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                               onAction: () => _openSheet(const _GoalEditor()),
                             ),
                           )
-                        : RefreshIndicator(
+                        : RefreshIndicator.adaptive(
                             onRefresh: () => ref.refresh(goalsProvider.future),
                             child: ListView(
                               padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -681,11 +680,11 @@ class _GoalEditorState extends ConsumerState<_GoalEditor> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date ?? DateTime(now.year + 1, now.month),
-      firstDate: now,
-      lastDate: DateTime(now.year + 30),
+    final picked = await pickDate(
+      context,
+      initial: _date ?? DateTime(now.year + 1, now.month, now.day),
+      first: DateUtils.dateOnly(now),
+      last: DateTime(now.year + 30),
     );
     if (picked != null) setState(() => _date = picked);
   }
@@ -713,7 +712,7 @@ class _GoalEditorState extends ConsumerState<_GoalEditor> {
                 label: icon,
                 child: GestureDetector(
                   onTap: () {
-                    if (icon != _icon) HapticFeedback.selectionClick();
+                    if (icon != _icon) Haptics.selection();
                     setState(() => _icon = icon);
                   },
                   child: SelectPop(

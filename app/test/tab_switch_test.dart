@@ -32,7 +32,7 @@ void main() {
       ProviderScope(
         overrides: [
           prefsProvider.overrideWithValue(prefs),
-          useGoogleFontsProvider.overrideWithValue(false),
+          useBrandFontsProvider.overrideWithValue(false),
           repositoryProvider.overrideWithValue(MockRepository(latency: Duration.zero)),
         ],
         child: const PairnestApp(),

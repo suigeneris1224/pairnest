@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_icons.dart';
@@ -82,7 +81,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                               label: m.label,
                               child: GestureDetector(
                                 onTap: () {
-                                  if (_mood != m.key) HapticFeedback.selectionClick();
+                                  if (_mood != m.key) Haptics.selection();
                                   setState(() => _mood = m.key);
                                 },
                                 child: AnimatedContainer(

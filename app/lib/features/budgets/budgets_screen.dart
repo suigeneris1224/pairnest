@@ -58,7 +58,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
               ),
               Expanded(
                 child: switch (budget) {
-                  AsyncData(:final value) => RefreshIndicator(
+                  AsyncData(:final value) => RefreshIndicator.adaptive(
                     onRefresh: () {
                       invalidateMoney(ref);
                       return ref.refresh(budgetProvider(_month).future);

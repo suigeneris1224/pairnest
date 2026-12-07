@@ -2,7 +2,6 @@ import '../../core/pref_keys.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -37,7 +36,7 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       body: NestBackground(
         child: SafeArea(
-          child: RefreshIndicator(
+          child: RefreshIndicator.adaptive(
             onRefresh: () {
               ref.invalidate(goalsProvider);
               ref.invalidate(plansProvider);
@@ -1231,7 +1230,7 @@ class _MoodChoice extends StatelessWidget {
     return PressScale(
       child: InkWell(
         onTap: () {
-          HapticFeedback.selectionClick();
+          Haptics.selection();
           onTap();
         },
         borderRadius: BorderRadius.circular(12),

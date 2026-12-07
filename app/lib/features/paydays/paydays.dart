@@ -14,6 +14,7 @@ import '../../data/models.dart';
 import '../../data/payday_schedule.dart';
 import '../../data/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/motion/motion.dart';
 
 double? _parseAmount(String text) {
   final v = double.tryParse(text.replaceAll(',', ''));
@@ -39,7 +40,7 @@ Future<void> receivePayday(BuildContext context, WidgetRef ref, Payday payday) a
     final got = await repo.receivePayday(payday.id, amount: amount == payday.amount ? null : amount);
     invalidateMoney(ref);
     ref.read(mascotControllerProvider).react(MascotReaction.cheer);
-    HapticFeedback.lightImpact();
+    Haptics.light();
     showSnackOn(
       messenger,
       '${payday.title} logged · next payday ${shortDate(got.payday.nextOn)}',
@@ -341,12 +342,7 @@ class _PaydayEditorState extends ConsumerState<PaydayEditor> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _next,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 1),
-    );
+    final picked = await pickDate(context, initial: _next, first: DateTime(now.year - 1), last: DateTime(now.year + 1));
     if (picked != null) setState(() => _next = picked);
   }
 

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../motion/motion.dart';
 import '../theme/app_icons.dart';
@@ -103,7 +102,7 @@ class CategoryChoice extends StatelessWidget {
       child: PressScale(
         child: InkWell(
           onTap: () {
-            if (!selected) HapticFeedback.selectionClick();
+            if (!selected) Haptics.selection();
             onTap();
           },
           borderRadius: BorderRadius.circular(16),

@@ -1,8 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../format.dart';
 import '../motion/motion.dart';
+import '../platform.dart';
 import '../theme/app_icons.dart';
 import '../theme/palettes.dart';
 import '../theme/tokens.dart';
@@ -113,7 +115,7 @@ class _ActionRow extends StatelessWidget {
       button: true,
       child: InkWell(
         onTap: () {
-          HapticFeedback.selectionClick();
+          Haptics.selection();
           onTap();
         },
         child: Padding(
@@ -160,7 +162,7 @@ class _GridAction extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(Radii.tile),
           onTap: () {
-            HapticFeedback.selectionClick();
+            Haptics.selection();
             onTap();
           },
           child: Padding(
@@ -348,10 +350,10 @@ class NestSwitchRow extends StatelessWidget {
     tone: tone,
     padding: padding,
     onTap: () {
-      HapticFeedback.selectionClick();
+      Haptics.selection();
       onChanged(!value);
     },
-    trailing: Switch(value: value, onChanged: onChanged),
+    trailing: Switch.adaptive(value: value, onChanged: onChanged),
   );
 }
 
@@ -606,4 +608,88 @@ class RoundIconButton extends StatelessWidget {
       icon: Badge(isLabelVisible: badge, smallSize: 8, backgroundColor: NestColors.badge, child: Icon(icon, size: 20)),
     );
   }
+}
+
+// ─── Date and time ────────────────────────────────────────────────────────
+
+/// Picks a day: the iOS wheel in a sheet on iPhone, the Material calendar on
+/// Android. Null when dismissed.
+Future<DateTime?> pickDate(BuildContext context, {required DateTime initial, required DateTime first, required DateTime last}) {
+  if (!isCupertino(context)) {
+    return showDatePicker(context: context, initialDate: _clamp(initial, first, last), firstDate: first, lastDate: last);
+  }
+  return _wheel(context, mode: CupertinoDatePickerMode.date, initial: initial, first: first, last: last);
+}
+
+/// Picks a day and a time: one wheel on iPhone; the calendar then the clock
+/// on Android (a skipped clock keeps [initial]'s time).
+Future<DateTime?> pickDateTime(BuildContext context, {required DateTime initial, required DateTime first, required DateTime last}) async {
+  if (isCupertino(context)) {
+    return _wheel(context, mode: CupertinoDatePickerMode.dateAndTime, initial: initial, first: first, last: last);
+  }
+  final day = await showDatePicker(context: context, initialDate: _clamp(initial, first, last), firstDate: first, lastDate: last);
+  if (day == null || !context.mounted) return null;
+  final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
+  final t = time ?? TimeOfDay.fromDateTime(initial);
+  return DateTime(day.year, day.month, day.day, t.hour, t.minute);
+}
+
+DateTime _clamp(DateTime d, DateTime first, DateTime last) => d.isBefore(first) ? first : (d.isAfter(last) ? last : d);
+
+Future<DateTime?> _wheel(
+  BuildContext context, {
+  required CupertinoDatePickerMode mode,
+  required DateTime initial,
+  required DateTime first,
+  required DateTime last,
+}) {
+  final p = context.pn;
+  var value = _clamp(initial, first, last);
+  return showModalBottomSheet<DateTime>(
+    context: context,
+    useRootNavigator: true,
+    showDragHandle: false,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+            child: Row(
+              children: [
+                TextButton(onPressed: () => Navigator.pop(sheet), child: const Text('Cancel')),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => Navigator.pop(sheet, value),
+                  child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 216,
+            child: CupertinoTheme(
+              data: CupertinoThemeData(
+                brightness: p.isDark ? Brightness.dark : Brightness.light,
+                primaryColor: p.primaryDeep,
+                textTheme: CupertinoTextThemeData(dateTimePickerTextStyle: TextStyle(color: p.text, fontSize: 21)),
+              ),
+              child: CupertinoDatePicker(
+                mode: mode,
+                initialDateTime: value,
+                minimumDate: first,
+                maximumDate: last,
+                minuteInterval: 1,
+                onDateTimeChanged: (v) {
+                  Haptics.selection();
+                  value = v;
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
 }

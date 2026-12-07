@@ -45,7 +45,7 @@ Future<ProviderContainer> _pumpApp(
     ProviderScope(
       overrides: [
         prefsProvider.overrideWithValue(instance),
-        useGoogleFontsProvider.overrideWithValue(false),
+        useBrandFontsProvider.overrideWithValue(false),
         repositoryProvider.overrideWithValue(repo ?? MockRepository(latency: Duration.zero)),
         ...overrides,
       ],

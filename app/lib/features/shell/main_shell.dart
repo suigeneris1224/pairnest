@@ -1,5 +1,6 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/motion/motion.dart';
@@ -33,7 +34,7 @@ class MainShell extends StatelessWidget {
         child: Container(
           height: 66,
           decoration: BoxDecoration(
-            color: p.surface.withValues(alpha: 0.97),
+            color: p.surface.withValues(alpha: 0.78),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(color: p.border),
             boxShadow: [
@@ -44,22 +45,30 @@ class MainShell extends StatelessWidget {
               ),
             ],
           ),
-          child: Row(
-            children: [
-              for (var i = 0; i < _items.length; i++)
-                Expanded(
-                  child: _NavItem(
-                    icon: _items[i].$1,
-                    activeIcon: _items[i].$2,
-                    label: _items[i].$3,
-                    selected: shell.currentIndex == i,
-                    onTap: () {
-                      if (i != shell.currentIndex) HapticFeedback.selectionClick();
-                      shell.goBranch(i, initialLocation: i == shell.currentIndex);
-                    },
-                  ),
-                ),
-            ],
+          // Frosted: the tab bar floats over the page, so content blurs
+          // through it as it scrolls past.
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Row(
+                children: [
+                  for (var i = 0; i < _items.length; i++)
+                    Expanded(
+                      child: _NavItem(
+                        icon: _items[i].$1,
+                        activeIcon: _items[i].$2,
+                        label: _items[i].$3,
+                        selected: shell.currentIndex == i,
+                        onTap: () {
+                          if (i != shell.currentIndex) Haptics.selection();
+                          shell.goBranch(i, initialLocation: i == shell.currentIndex);
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

@@ -1,6 +1,5 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -109,7 +108,7 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
     final pages = _controller(shown);
     final selected = shown.isEmpty ? null : shown[_index];
 
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: () => ref.refresh(walletsProvider.future),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -497,7 +496,7 @@ class _QuickAction extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(Radii.tile),
           onTap: () {
-            HapticFeedback.selectionClick();
+            Haptics.selection();
             onTap();
           },
           child: Padding(

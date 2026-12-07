@@ -11,7 +11,7 @@ void main() {
     for (final theme in ['sage', 'midnight']) {
       await tester.pumpWidget(
         MaterialApp(
-          theme: buildTheme(paletteById(theme), googleFonts: false),
+          theme: buildTheme(paletteById(theme), brandFonts: false),
           home: Scaffold(
             body: ListView(
               children: [

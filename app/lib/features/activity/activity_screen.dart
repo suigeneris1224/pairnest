@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_icons.dart';
@@ -238,7 +237,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   (AsyncError(:final error), _) => ErrorRetry(error: error, onRetry: () => ref.invalidate(_source)),
                   // One tree for loaded and loading: while another period loads, the last
                   // list stays (dimmed) and keeps its state, so totals glide to the new ones.
-                  (_, final shown?) => RefreshIndicator(
+                  (_, final shown?) => RefreshIndicator.adaptive(
                     onRefresh: () {
                       invalidateMoney(ref);
                       return ref.refresh(_source.future);
@@ -467,7 +466,7 @@ class _SwipeToDeleteState extends State<_SwipeToDelete> {
       direction: widget.enabled ? DismissDirection.endToStart : DismissDirection.none,
       onUpdate: (d) {
         _progress.value = d.progress;
-        if (d.reached && !d.previousReached) HapticFeedback.mediumImpact();
+        if (d.reached && !d.previousReached) Haptics.success();
       },
       onDismissed: (_) => widget.onDelete(),
       background: ValueListenableBuilder<double>(

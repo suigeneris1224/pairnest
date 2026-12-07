@@ -11,6 +11,7 @@ import '../../core/widgets/wallet_brands.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/motion/motion.dart';
 
 /// Moves money between two wallets, e.g. topping up a shared one, paying a
 /// card or withdrawing cash, with an optional fee. Shows "Moved · Undo" once done.
@@ -42,7 +43,7 @@ Future<void> openMoveSheet(BuildContext context, WidgetRef ref, {Wallet? from, W
       fee: result.fee > 0 ? result.fee : null,
     );
     invalidateMoney(ref);
-    HapticFeedback.lightImpact();
+    Haptics.light();
     final toName = wallets.firstWhere((w) => w.id == result.to).name;
     showSnackOn(
       messenger,

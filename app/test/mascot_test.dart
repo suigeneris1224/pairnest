@@ -7,7 +7,7 @@ import 'package:pairnest/core/theme/palettes.dart';
 Future<void> _pump(WidgetTester tester, Widget child, {bool reducedMotion = false}) {
   return tester.pumpWidget(
     MaterialApp(
-      theme: buildTheme(paletteById('sage'), googleFonts: false),
+      theme: buildTheme(paletteById('sage'), brandFonts: false),
       home: MediaQuery(
         data: MediaQueryData(disableAnimations: reducedMotion),
         child: Scaffold(body: Center(child: child)),

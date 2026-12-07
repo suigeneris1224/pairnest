@@ -31,7 +31,7 @@ class MoneyTalksScreen extends ConsumerWidget {
             children: [
               const PageHeader('Money Talks'),
               Expanded(
-                child: RefreshIndicator(
+                child: RefreshIndicator.adaptive(
                   onRefresh: () {
                     ref.invalidate(talkHistoryProvider);
                     return ref.refresh(talkProvider.future);

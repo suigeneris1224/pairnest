@@ -1,17 +1,18 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'palettes.dart';
 import 'tokens.dart';
 
-ThemeData buildTheme(PairnestPalette p, {bool googleFonts = true}) {
+ThemeData buildTheme(PairnestPalette p, {bool brandFonts = true}) {
   final brightness = p.isDark ? Brightness.dark : Brightness.light;
   final base = ThemeData(brightness: brightness, useMaterial3: true);
 
   var text = base.textTheme.apply(bodyColor: p.text, displayColor: p.text);
-  if (googleFonts) {
-    text = text.apply(fontFamily: GoogleFonts.inter().fontFamily);
-    final heading = GoogleFonts.nunito;
+  if (brandFonts) {
+    // Bundled in assets/fonts: Inter for text, Nunito for headings.
+    text = text.apply(fontFamily: 'Inter');
+    TextStyle? heading({TextStyle? textStyle, FontWeight? fontWeight}) => textStyle?.copyWith(fontFamily: 'Nunito', fontWeight: fontWeight);
     text = text.copyWith(
       displaySmall: heading(textStyle: text.displaySmall, fontWeight: FontWeight.w800),
       headlineMedium: heading(textStyle: text.headlineMedium, fontWeight: FontWeight.w800),
@@ -54,6 +55,14 @@ ThemeData buildTheme(PairnestPalette p, {bool googleFonts = true}) {
   return base.copyWith(
     extensions: [p],
     scaffoldBackgroundColor: p.background,
+    // Each platform's own page motion: iOS swipe-back, Android predictive back.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      },
+    ),
     textTheme: text,
     colorScheme: ColorScheme(
       brightness: brightness,

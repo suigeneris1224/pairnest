@@ -56,7 +56,7 @@ Future<void> settleUp(BuildContext context, WidgetRef ref, Owes owes) async {
     );
     invalidateMoney(ref);
     ref.read(mascotControllerProvider).react(MascotReaction.cheer);
-    HapticFeedback.lightImpact();
+    Haptics.light();
     showSnackOn(
       messenger,
       'Settled up · ${peso(amount)}',
@@ -92,7 +92,7 @@ class SettleScreen extends ConsumerWidget {
                     actionLabel: 'Show invite code',
                     onAction: () => context.go('/us'),
                   ),
-                  AsyncData(:final value) => RefreshIndicator(
+                  AsyncData(:final value) => RefreshIndicator.adaptive(
                     onRefresh: () => ref.refresh(balanceProvider.future),
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),

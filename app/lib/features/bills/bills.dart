@@ -12,6 +12,7 @@ import '../../core/widgets/wallet_picker.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/motion/motion.dart';
 
 /// Asks to confirm, then logs this period's payment and moves the bill on.
 Future<void> payBill(BuildContext context, WidgetRef ref, Bill bill) async {
@@ -78,7 +79,7 @@ Future<void> payBill(BuildContext context, WidgetRef ref, Bill bill) async {
   try {
     final paid = await repo.payBill(bill.id);
     invalidateMoney(ref);
-    HapticFeedback.lightImpact();
+    Haptics.light();
     showSnackOn(
       messenger,
       '${bill.title} paid · next due ${shortDate(paid.bill.nextDueOn)}',
@@ -283,12 +284,7 @@ class _BillEditorState extends ConsumerState<BillEditor> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _due,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 2),
-    );
+    final picked = await pickDate(context, initial: _due, first: DateTime(now.year - 1), last: DateTime(now.year + 2));
     if (picked != null) setState(() => _due = picked);
   }
 

@@ -16,6 +16,7 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import 'goals_screen.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/motion/motion.dart';
 
 /// Moves money into a goal ([goal] preselected, else the first), logs it in
 /// Activity and offers Undo.
@@ -35,7 +36,7 @@ Future<void> openTransfer(BuildContext context, WidgetRef ref, {Goal? goal}) asy
     if (walletId != null) ref.read(prefsProvider).setInt(_lastTransferWalletKey, walletId);
     final result = await repo.contribute(target.id, amount, walletId: walletId);
     invalidateMoney(ref);
-    HapticFeedback.lightImpact();
+    Haptics.light();
     final reached = target.saved < target.target && result.goal.saved >= result.goal.target;
     ref.read(mascotControllerProvider).react(reached ? MascotReaction.celebrate : MascotReaction.cheer);
     if (reached && context.mounted) showGoalCelebration(context, result.goal);

@@ -55,7 +55,7 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen> {
               ),
               Expanded(
                 child: switch (moods) {
-                  AsyncData(:final value) => RefreshIndicator(
+                  AsyncData(:final value) => RefreshIndicator.adaptive(
                     onRefresh: () => ref.refresh(moodsProvider.future),
                     child: switch (_tab) {
                       0 => _Recent(value),
