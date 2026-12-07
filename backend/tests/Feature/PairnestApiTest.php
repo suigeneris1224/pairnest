@@ -1205,6 +1205,99 @@ class PairnestApiTest extends TestCase
         $this->assertCount(0, Storage::disk('local')->allFiles('goal-photos'));
     }
 
+    public function test_deleting_your_account_erases_you_but_your_partner_keeps_the_nest(): void
+    {
+        Storage::fake('local');
+        $this->seed(ConversationPromptSeeder::class);
+        [$alexToken, $alexKey, $alexId] = $this->start('Alex', ['partner_name' => 'Sam']);
+        $code = $this->as($alexToken)->postJson('/api/v1/couple')->json('couple.invite_code');
+        [$samToken] = $this->start('Sam');
+        $this->as($samToken)->postJson('/api/v1/couple/join', ['code' => $code])->assertOk();
+
+        // Alex's shared and personal footprint.
+        $this->as($alexToken)->postJson('/api/v1/me/avatar', ['photo' => UploadedFile::fake()->image('me.png', 100, 100)])->assertOk();
+        $this->as($alexToken)->postJson('/api/v1/transactions', [
+            'type' => 'expense', 'amount' => 1000, 'category' => 'food', 'title' => 'Dinner', 'is_split' => true, 'occurred_on' => now()->toDateString(),
+        ])->assertCreated();
+        $goal = $this->as($alexToken)->postJson('/api/v1/goals', ['name' => 'Japan Trip', 'target_amount' => 80000])->json('id');
+        $this->as($alexToken)->postJson("/api/v1/goals/{$goal}/contributions", ['amount' => 5000])->assertCreated();
+        $this->as($alexToken)->postJson('/api/v1/moods', ['mood' => 'happy'])->assertCreated();
+        $this->as($alexToken)->postJson('/api/v1/talks/current/answer', ['answer' => 'Japan'])->assertOk();
+        $this->as($alexToken)->postJson('/api/v1/paydays', ['amount' => 22500, 'frequency' => 'semimonthly', 'days' => [15, 30]])->assertCreated();
+        $avatar = User::find($alexId)->avatar_path;
+        $owedBefore = $this->as($samToken)->getJson('/api/v1/balance')->json('owes.amount');
+
+        // The recovery key confirms it; a wrong one is refused.
+        $this->as($alexToken)->deleteJson('/api/v1/me', ['recovery_key' => 'AAAA-BBBB-CCCC-DDDD'])->assertUnprocessable();
+        $this->as($alexToken)->deleteJson('/api/v1/me', ['recovery_key' => strtolower($alexKey)])->assertNoContent();
+
+        // Alex is gone: no phones, no key, nothing personal.
+        $this->as($alexToken)->getJson('/api/v1/auth/me')->assertUnauthorized();
+        $this->postJson('/api/v1/auth/recover', ['recovery_key' => $alexKey])->assertUnprocessable();
+        $former = User::find($alexId);
+        $this->assertSame('Former partner', $former->name);
+        $this->assertNull($former->profile);
+        $this->assertNull($former->recovery_key_hash);
+        $this->assertNull($former->avatar_path);
+        Storage::disk('local')->assertMissing($avatar);
+        $this->assertSame(0, DB::table('mood_checkins')->where('user_id', $alexId)->count());
+        $this->assertSame(0, DB::table('conversation_answers')->where('user_id', $alexId)->count());
+        $this->assertSame(0, DB::table('paydays')->where('user_id', $alexId)->count());
+        $this->assertSame(0, DB::table('wallets')->where('user_id', $alexId)->count());
+
+        // Sam keeps the nest, and the shared history still adds up.
+        $this->as($samToken)->getJson('/api/v1/couple')
+            ->assertJsonPath('couple.members.0.name', 'Former partner')
+            ->assertJsonPath('couple.members.0.deleted', true)
+            ->assertJsonPath('couple.members.1.deleted', false);
+        $this->as($samToken)->getJson('/api/v1/goals')->assertJsonPath('0.saved', 5000);
+        $titles = collect($this->as($samToken)->getJson('/api/v1/transactions')->json('data'))->pluck('title');
+        $this->assertContains('Dinner', $titles);
+        $this->assertSame($owedBefore, $this->as($samToken)->getJson('/api/v1/balance')->json('owes.amount'));
+        // Nobody can sign in as the former partner, or be logged as them.
+        $this->as($samToken)->postJson('/api/v1/auth/relink')->assertUnprocessable();
+        $this->as($samToken)->postJson('/api/v1/transactions', [
+            'type' => 'expense', 'amount' => 10, 'category' => 'food', 'title' => 'x', 'user_id' => $alexId, 'occurred_on' => now()->toDateString(),
+        ])->assertUnprocessable();
+        // Sam can still edit what Alex logged.
+        $dinner = collect($this->as($samToken)->getJson('/api/v1/transactions')->json('data'))->firstWhere('title', 'Dinner');
+        $this->as($samToken)->patchJson("/api/v1/transactions/{$dinner['id']}", ['title' => 'Our dinner', 'user_id' => $alexId])->assertOk();
+
+        // When Sam deletes too, the whole nest goes.
+        $coupleId = User::where('name', 'Sam')->first()->couple_id;
+        $samKey = User::where('name', 'Sam')->first()->issueRecoveryKey();
+        $this->as($samToken)->deleteJson('/api/v1/me', ['recovery_key' => $samKey])->assertNoContent();
+        $this->assertSame(0, User::count());
+        $this->assertNull(Couple::find($coupleId));
+        foreach (['transactions', 'goals', 'goal_contributions', 'wallets', 'budgets', 'personal_access_tokens'] as $table) {
+            $this->assertSame(0, DB::table($table)->count(), $table);
+        }
+    }
+
+    public function test_someone_never_paired_can_delete_their_account(): void
+    {
+        [$token, $key] = $this->start('Robin');
+        $this->as($token)->deleteJson('/api/v1/me', ['recovery_key' => $key])->assertNoContent();
+        $this->assertSame(0, User::count());
+    }
+
+    public function test_an_account_can_be_deleted_on_the_web_with_its_recovery_key(): void
+    {
+        [$token, $key] = $this->start('Robin');
+        $this->as($token)->postJson('/api/v1/couple')->assertCreated();
+        $this->app['auth']->forgetGuards();
+
+        $this->get('/delete-account')->assertOk()->assertSee('Delete your Pairnest account');
+        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+        $this->post('/delete-account', ['recovery_key' => 'AAAA-BBBB-CCCC-DDDD', 'confirm' => '1'])->assertSessionHasErrors('recovery_key');
+        $this->post('/delete-account', ['recovery_key' => $key])->assertSessionHasErrors('confirm');
+        $this->assertSame(1, User::count());
+
+        $this->post('/delete-account', ['recovery_key' => $key, 'confirm' => '1'])->assertOk()->assertSee('Your account is deleted');
+        $this->assertSame(0, User::count());
+        $this->assertSame(0, Couple::count());
+    }
+
     public function test_past_talk_answers_stay_private_unless_you_answered_too(): void
     {
         $this->seed(ConversationPromptSeeder::class);
