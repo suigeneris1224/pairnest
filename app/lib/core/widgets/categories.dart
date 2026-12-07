@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../motion/motion.dart';
+import '../theme/app_icons.dart';
 import '../theme/palettes.dart';
 
 class CategoryStyle {
@@ -16,19 +18,19 @@ class CategoryStyle {
 }
 
 const expenseCategories = [
-  CategoryStyle('food', 'Food & Dining', Icons.restaurant_rounded, Color(0xFF6F9B7A), 'Food'),
-  CategoryStyle('transport', 'Transport', Icons.directions_car_rounded, Color(0xFFF0A27E)),
-  CategoryStyle('bills', 'Bills & Utilities', Icons.home_rounded, Color(0xFF8DB6D9), 'Bills'),
-  CategoryStyle('shopping', 'Shopping', Icons.shopping_bag_rounded, Color(0xFFA99BCB)),
-  CategoryStyle('entertainment', 'Entertainment', Icons.favorite_rounded, Color(0xFFE8A0A8), 'Fun'),
-  CategoryStyle('health', 'Health', Icons.medical_services_rounded, Color(0xFF7FBFB5)),
-  CategoryStyle('others', 'Others', Icons.more_horiz_rounded, Color(0xFFB9B3C9)),
+  CategoryStyle('food', 'Food & Dining', AppIcons.food, Color(0xFF6F9B7A), 'Food'),
+  CategoryStyle('transport', 'Transport', AppIcons.transport, Color(0xFFF0A27E)),
+  CategoryStyle('bills', 'Bills & Utilities', AppIcons.homeFill, Color(0xFF8DB6D9), 'Bills'),
+  CategoryStyle('shopping', 'Shopping', AppIcons.shopping, Color(0xFFA99BCB)),
+  CategoryStyle('entertainment', 'Entertainment', AppIcons.heartFill, Color(0xFFE8A0A8), 'Fun'),
+  CategoryStyle('health', 'Health', AppIcons.health, Color(0xFF7FBFB5)),
+  CategoryStyle('others', 'Others', AppIcons.more, Color(0xFFB9B3C9)),
 ];
 
-const incomeCategory = CategoryStyle('income', 'Income', Icons.savings_rounded, Color(0xFF4E9F7A));
+const incomeCategory = CategoryStyle('income', 'Income', AppIcons.savingsFill, Color(0xFF4E9F7A));
 
 /// Transfers into goals; set by the app, never picked.
-const savingsCategory = CategoryStyle('savings', 'Savings', Icons.track_changes_rounded, Color(0xFF8E7CC3));
+const savingsCategory = CategoryStyle('savings', 'Savings', AppIcons.goalsFill, Color(0xFF8E7CC3));
 
 CategoryStyle categoryStyle(String key) => switch (key) {
   'income' => incomeCategory,
@@ -56,17 +58,17 @@ class CategoryIcon extends StatelessWidget {
 }
 
 const goalIcons = <String, IconData>{
-  'travel': Icons.flight_takeoff_rounded,
-  'shield': Icons.shield_rounded,
-  'home': Icons.home_rounded,
-  'car': Icons.directions_car_filled_rounded,
-  'school': Icons.school_rounded,
-  'ring': Icons.diamond_rounded,
-  'baby': Icons.child_friendly_rounded,
-  'star': Icons.star_rounded,
-  'pet': Icons.pets_rounded,
-  'business': Icons.storefront_rounded,
-  'retire': Icons.beach_access_rounded,
+  'travel': AppIcons.goalTravel,
+  'shield': AppIcons.goalEmergency,
+  'home': AppIcons.goalHome,
+  'car': AppIcons.goalCar,
+  'school': AppIcons.goalEducation,
+  'ring': AppIcons.goalWedding,
+  'baby': AppIcons.goalBaby,
+  'star': AppIcons.starFill,
+  'pet': AppIcons.goalPet,
+  'business': AppIcons.goalBusiness,
+  'retire': AppIcons.goalRetire,
 };
 
 const goalTints = <String, List<Color>>{
@@ -99,28 +101,46 @@ class CategoryChoice extends StatelessWidget {
       button: true,
       child: PressScale(
         child: InkWell(
-          onTap: onTap,
+          onTap: () {
+            if (!selected) HapticFeedback.selectionClick();
+            onTap();
+          },
           borderRadius: BorderRadius.circular(16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: selected ? p.soft : p.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: selected ? p.primaryDeep : p.border, width: selected ? 2 : 1),
+              SelectPop(
+                selected: selected,
+                child: AnimatedContainer(
+                  duration: Motion.durationOf(context, Motion.fast),
+                  curve: Motion.curve,
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: selected ? p.soft : p.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: selected ? p.primaryDeep : p.border, width: selected ? 2 : 1),
+                    boxShadow: selected
+                        ? [BoxShadow(color: p.primaryDeep.withValues(alpha: 0.18), blurRadius: 10, offset: const Offset(0, 3))]
+                        : const [],
+                  ),
+                  child: TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(end: selected ? p.primaryDeep : style.color),
+                    duration: Motion.durationOf(context, Motion.fast),
+                    builder: (context, color, _) => Icon(style.icon, color: color),
+                  ),
                 ),
-                child: Icon(style.icon, color: selected ? p.primaryDeep : style.color),
               ),
               const SizedBox(height: 6),
-              Text(
-                style.label,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11, height: 1.2, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+              AnimatedDefaultTextStyle(
+                duration: Motion.durationOf(context, Motion.fast),
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.2,
+                  color: selected ? p.primaryDeep : p.text,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+                child: Text(style.label, maxLines: 2, textAlign: TextAlign.center),
               ),
             ],
           ),

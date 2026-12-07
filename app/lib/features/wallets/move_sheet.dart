@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/bank_card.dart';
 import '../../core/widgets/common.dart';
@@ -138,7 +139,7 @@ class _MoveSheetState extends State<_MoveSheet> {
             Center(
               child: IconButton.filledTonal(
                 tooltip: 'Swap',
-                icon: const Icon(Icons.swap_vert_rounded),
+                icon: const Icon(AppIcons.swapVert),
                 onPressed: () => setState(() {
                   final f = _from;
                   _from = _to;

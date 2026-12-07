@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../motion/motion.dart';
+import '../theme/app_icons.dart';
 import '../theme/palettes.dart';
+import '../theme/tokens.dart';
 import 'member_avatar.dart';
 
 /// Rounded cream card with a soft shadow, the main surface in Pairnest.
@@ -17,18 +19,9 @@ class PairnestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pn;
-    final radius = BorderRadius.circular(24);
+    final radius = BorderRadius.circular(Radii.card);
     final card = DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: p.isDark ? 0.25 : 0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+      decoration: BoxDecoration(borderRadius: radius, boxShadow: Elevation.card(dark: p.isDark)),
       child: Material(
         color: color ?? p.surface,
         shape: RoundedRectangleBorder(
@@ -83,7 +76,7 @@ class SoftProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pn;
     final v = value.clamp(0.0, 1.0);
-    final barColor = value > 1 ? const Color(0xFFD9534F) : (color ?? p.primary);
+    final barColor = value > 1 ? NestColors.overBudget : (color ?? p.primary);
     return ClipRRect(
       borderRadius: BorderRadius.circular(height),
       child: SizedBox(
@@ -92,12 +85,9 @@ class SoftProgress extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(child: ColoredBox(color: p.soft)),
-            // Fills from empty on first show, then glides between values.
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: v),
-              duration: Motion.reduced(context) ? Duration.zero : Motion.slow * 1.5,
-              curve: Motion.curve,
-              builder: (context, w, _) => FractionallySizedBox(
+            AnimatedProgressValue(
+              value: v,
+              builder: (context, w) => FractionallySizedBox(
                 alignment: Alignment.centerLeft,
                 widthFactor: w,
                 child: Container(
@@ -113,6 +103,7 @@ class SoftProgress extends StatelessWidget {
 }
 
 /// Segmented pill tabs (Recent / Both / Trends, Expense / Income, ...).
+/// A filled thumb slides to the picked tab.
 class PillTabs extends StatelessWidget {
   const PillTabs({super.key, required this.labels, required this.index, required this.onChanged});
 
@@ -123,33 +114,63 @@ class PillTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pn;
+    final n = labels.length;
+    final duration = Motion.durationOf(context, Motion.medium);
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(Space.xs),
       decoration: BoxDecoration(
         color: p.soft.withValues(alpha: p.isDark ? 1 : 0.6),
-        borderRadius: BorderRadius.circular(40),
+        borderRadius: BorderRadius.circular(Radii.pill),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+          Positioned.fill(
+            child: AnimatedAlign(
+              alignment: Alignment(n < 2 ? 0 : -1 + 2 * index / (n - 1), 0),
+              duration: duration,
+              curve: Motion.emphasized,
+              child: FractionallySizedBox(
+                widthFactor: 1 / n,
+                heightFactor: 1,
+                child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: i == index ? p.primaryDeep : Colors.transparent,
-                    borderRadius: BorderRadius.circular(40),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    labels[i],
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: i == index ? p.onPrimary : p.muted),
+                    color: p.primaryDeep,
+                    borderRadius: BorderRadius.circular(Radii.pill),
+                    boxShadow: [BoxShadow(color: p.primaryDeep.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 2))],
                   ),
                 ),
               ),
             ),
+          ),
+          Material(
+            type: MaterialType.transparency,
+            child: Row(
+              children: [
+                for (var i = 0; i < n; i++)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: i == index,
+                      child: InkWell(
+                        onTap: () => onChanged(i),
+                        customBorder: const StadiumBorder(),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: Space.xs),
+                          child: Center(
+                            child: AnimatedDefaultTextStyle(
+                              duration: duration,
+                              curve: Motion.curve,
+                              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: i == index ? p.onPrimary : p.muted),
+                              child: Text(labels[i], maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -234,7 +255,7 @@ class PageHeader extends StatelessWidget {
           if (showBack)
             IconButton(
               tooltip: 'Back',
-              icon: const Icon(Icons.arrow_back_rounded),
+              icon: const Icon(AppIcons.back),
               // Opened via a deep link there's nothing to pop, so head home.
               onPressed: onBack ?? () => canPop ? Navigator.of(context).pop() : context.go('/home'),
             )
@@ -262,7 +283,7 @@ class SheetTitle extends StatelessWidget {
       IconButton(
         tooltip: 'Close',
         visualDensity: VisualDensity.compact,
-        icon: const Icon(Icons.close_rounded),
+        icon: const Icon(AppIcons.close),
         onPressed: () => Navigator.of(context).pop(),
       ),
     ],
@@ -283,7 +304,7 @@ class ErrorRetry extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 40, color: context.pn.muted),
+            Icon(AppIcons.offline, size: 40, color: context.pn.muted),
             const SizedBox(height: 12),
             Text(friendlyError(error), textAlign: TextAlign.center),
             const SizedBox(height: 12),

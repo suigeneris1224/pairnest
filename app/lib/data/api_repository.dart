@@ -166,9 +166,25 @@ class ApiRepository implements PairnestRepository {
   Future<Me> removeAvatar() => _call(() async => Me.fromJson((await _dio.delete('me/avatar')).data['user'] as Map<String, dynamic>));
 
   @override
-  Future<Uint8List?> avatar(int userId) async {
+  Future<Uint8List?> avatar(int userId) => _bytes('members/$userId/avatar');
+
+  @override
+  Future<int?> uploadGoalPhoto(int goalId, Uint8List bytes, String filename) => _call(() async {
+    final form = FormData.fromMap({'photo': MultipartFile.fromBytes(bytes, filename: filename)});
+    final res = await _dio.post('goals/$goalId/photo', data: form);
+    return (res.data['photo_version'] as num?)?.toInt();
+  });
+
+  @override
+  Future<void> removeGoalPhoto(int goalId) => _call(() => _dio.delete('goals/$goalId/photo'));
+
+  @override
+  Future<Uint8List?> goalPhoto(int goalId) => _bytes('goals/$goalId/photo');
+
+  /// A private image, or null when there is none (404).
+  Future<Uint8List?> _bytes(String path) async {
     try {
-      final res = await _dio.get<List<int>>('members/$userId/avatar', options: Options(responseType: ResponseType.bytes));
+      final res = await _dio.get<List<int>>(path, options: Options(responseType: ResponseType.bytes));
       return res.data == null ? null : Uint8List.fromList(res.data!);
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) return null;

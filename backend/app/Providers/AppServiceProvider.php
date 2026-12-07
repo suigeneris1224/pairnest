@@ -36,5 +36,6 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by('api|'.($request->user()?->id ?: $request->ip())));
         // Decoding photos is the most expensive thing a client can ask for.
         RateLimiter::for('avatar', fn (Request $request) => Limit::perHour(10)->by('avatar|'.$request->user()?->id));
+        RateLimiter::for('goal-photo', fn (Request $request) => Limit::perHour(30)->by('goal-photo|'.$request->user()?->id));
     }
 }

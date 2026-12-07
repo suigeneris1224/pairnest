@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../core/mascot/mascot.dart';
+import '../../core/motion/motion.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/mood_face.dart';
@@ -77,9 +80,13 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                               button: true,
                               label: m.label,
                               child: GestureDetector(
-                                onTap: () => setState(() => _mood = m.key),
+                                onTap: () {
+                                  if (_mood != m.key) HapticFeedback.selectionClick();
+                                  setState(() => _mood = m.key);
+                                },
                                 child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 180),
+                                  duration: Motion.durationOf(context, Motion.fast),
+                                  curve: Motion.curve,
                                   margin: const EdgeInsets.symmetric(horizontal: 2),
                                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
                                   decoration: BoxDecoration(
@@ -91,7 +98,8 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                                     children: [
                                       AnimatedScale(
                                         scale: m.key == _mood ? 1.12 : 1,
-                                        duration: const Duration(milliseconds: 180),
+                                        duration: Motion.durationOf(context, Motion.medium),
+                                        curve: Motion.spring,
                                         child: MoodFace(m.key, size: 40),
                                       ),
                                       const SizedBox(height: 6),
@@ -124,7 +132,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                       child: SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        secondary: Icon(_private ? Icons.lock_rounded : Icons.lock_open_rounded, color: p.primaryDeep),
+                        secondary: Icon(_private ? AppIcons.lockFill : AppIcons.unlockFill, color: p.primaryDeep),
                         title: const Text('Keep this private', style: TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: Text(
                           _private ? 'Only you can see this.' : 'Your partner will see this check-in.',

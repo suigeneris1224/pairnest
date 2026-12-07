@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -12,16 +13,28 @@ abstract final class Motion {
   static const curve = Curves.easeOutCubic;
   static const emphasized = Curves.easeInOutCubicEmphasized;
 
+  /// A small overshoot for things that get picked (categories, chips, tabs).
+  static const spring = Curves.easeOutBack;
+
+  /// Gap between items in a staggered entrance.
+  static const stagger = Duration(milliseconds: 50);
+
   static bool reduced(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  /// [d], or zero when the person asked for reduced motion.
+  static Duration durationOf(BuildContext context, Duration d) => reduced(context) ? Duration.zero : d;
 }
 
 /// Fades and rises a child into place once, staggered by [index].
 class FadeSlideIn extends StatefulWidget {
-  const FadeSlideIn({super.key, required this.child, this.index = 0, this.offset = 12});
+  const FadeSlideIn({super.key, required this.child, this.index = 0, this.offset = 12, this.animate = true});
 
   final Widget child;
   final int index;
   final double offset;
+
+  /// False shows the child in place, e.g. for list rows scrolled in later.
+  final bool animate;
 
   @override
   State<FadeSlideIn> createState() => _FadeSlideInState();
@@ -30,23 +43,24 @@ class FadeSlideIn extends StatefulWidget {
 class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(vsync: this, duration: Motion.slow);
   late final Animation<double> _curve = CurvedAnimation(parent: _controller, curve: Motion.curve);
+  Timer? _delay;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_controller.isAnimating || _controller.isCompleted) return;
-    if (Motion.reduced(context)) {
+    if (_controller.isAnimating || _controller.isCompleted || _delay != null) return;
+    if (!widget.animate || Motion.reduced(context)) {
       _controller.value = 1;
       return;
     }
-    final delay = Duration(milliseconds: 50 * math.min(widget.index, 8));
-    Future.delayed(delay, () {
+    _delay = Timer(Motion.stagger * math.min(widget.index, 8), () {
       if (mounted) _controller.forward();
     });
   }
 
   @override
   void dispose() {
+    _delay?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -135,4 +149,123 @@ class _PressScaleState extends State<PressScale> {
       ),
     );
   }
+}
+
+/// Crossfades between children with a slight slide. A new [swapKey]
+/// starts a swap; [direction] -1 or 1 slides sideways (e.g. months),
+/// 0 rises gently.
+class AnimatedSwap extends StatelessWidget {
+  const AnimatedSwap({
+    super.key,
+    required this.swapKey,
+    required this.child,
+    this.direction = 0,
+    this.duration = Motion.medium,
+    this.alignment = Alignment.center,
+  });
+
+  final Object? swapKey;
+  final Widget child;
+  final int direction;
+  final Duration duration;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final key = ValueKey(swapKey);
+    return AnimatedSwitcher(
+      duration: Motion.durationOf(context, duration),
+      switchInCurve: Motion.curve,
+      switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: (current, previous) => Stack(
+        alignment: alignment,
+        children: [...previous, ?current],
+      ),
+      transitionBuilder: (child, animation) {
+        final incoming = child.key == key;
+        final begin = direction == 0
+            ? Offset(0, incoming ? 0.15 : -0.15)
+            : Offset(0.25 * direction * (incoming ? 1 : -1), 0);
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(position: Tween(begin: begin, end: Offset.zero).animate(animation), child: child),
+        );
+      },
+      child: KeyedSubtree(key: key, child: child),
+    );
+  }
+}
+
+/// Grows a picked item slightly, with a small overshoot.
+class SelectPop extends StatelessWidget {
+  const SelectPop({super.key, required this.selected, required this.child, this.scale = 1.08});
+
+  final bool selected;
+  final Widget child;
+  final double scale;
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+    scale: selected ? scale : 1,
+    duration: Motion.durationOf(context, Motion.medium),
+    curve: Motion.spring,
+    child: child,
+  );
+}
+
+/// Shakes its child sideways once each time [trigger] changes, e.g. on
+/// invalid input.
+class Shake extends StatefulWidget {
+  const Shake({super.key, required this.trigger, required this.child});
+
+  final int trigger;
+  final Widget child;
+
+  @override
+  State<Shake> createState() => _ShakeState();
+}
+
+class _ShakeState extends State<Shake> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+
+  @override
+  void didUpdateWidget(Shake old) {
+    super.didUpdateWidget(old);
+    if (old.trigger != widget.trigger && !Motion.reduced(context)) _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    child: widget.child,
+    builder: (context, child) {
+      final t = _controller.value;
+      final dx = t == 0 || t == 1 ? 0.0 : math.sin(t * math.pi * 6) * 8 * (1 - t);
+      return Transform.translate(offset: Offset(dx, 0), child: child);
+    },
+  );
+}
+
+/// Fills from 0 on first show, then glides between values: the motion
+/// behind every progress bar.
+class AnimatedProgressValue extends StatelessWidget {
+  const AnimatedProgressValue({super.key, required this.value, required this.builder});
+
+  /// Clamped to 0..1.
+  final double value;
+  final Widget Function(BuildContext context, double value) builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
+    duration: Motion.durationOf(context, Motion.slow * 1.5),
+    curve: Motion.curve,
+    builder: (context, v, _) => builder(context, v),
+  );
 }

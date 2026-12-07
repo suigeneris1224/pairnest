@@ -7,6 +7,7 @@ import '../../core/mascot/brand_logo.dart';
 import '../../core/mascot/mascot.dart';
 import '../../core/motion/motion.dart';
 import '../../core/onboarding_options.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/nest_ui.dart';
@@ -220,7 +221,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         const SizedBox(height: 18),
                         Row(
                           children: [
-                            Icon(Icons.lock_outline_rounded, size: 18, color: p.muted),
+                            Icon(AppIcons.lock, size: 18, color: p.muted),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -301,7 +302,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 side: BorderSide(color: p.border),
               ),
               onPressed: _busy ? null : () => _go(_page - 1),
-              icon: const Icon(Icons.arrow_back_rounded, size: 18),
+              icon: const Icon(AppIcons.back, size: 18),
               label: const Text('Back'),
             ),
             const SizedBox(width: 12),
@@ -458,7 +459,7 @@ class _GoalTile extends StatelessWidget {
               Expanded(
                 child: Text(option.label, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
               ),
-              if (selected) Icon(Icons.check_circle_rounded, size: 18, color: p.primary),
+              if (selected) Icon(AppIcons.checkFill, size: 18, color: p.primary),
             ],
           ),
         ),
@@ -502,7 +503,7 @@ class _StyleCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: selected ? p.primary : p.muted),
+              Icon(selected ? AppIcons.radioOn : AppIcons.circle, color: selected ? p.primary : p.muted),
             ],
           ),
         ),

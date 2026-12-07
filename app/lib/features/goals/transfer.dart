@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
 import '../../core/mascot/mascot.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/nest_ui.dart';
@@ -265,7 +266,7 @@ class _GoalOption extends StatelessWidget {
                   ),
                 ),
                 Icon(
-                  selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                  selected ? AppIcons.radioOn : AppIcons.circle,
                   color: selected ? p.primary : p.muted,
                   size: 20,
                 ),

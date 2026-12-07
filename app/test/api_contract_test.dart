@@ -156,6 +156,15 @@ void main() {
     expect((await alex.removeAvatar()).user.avatarVersion, isNull);
     expect(await sam.avatar(withPhoto.user.id), isNull);
 
+    // Goal cover photos: shared with the partner, private from everyone else.
+    final cover = (await alex.goals()).first;
+    expect(await alex.uploadGoalPhoto(cover.id, png, 'trip.png'), isNotNull);
+    expect((await sam.goals()).firstWhere((g) => g.id == cover.id).photoVersion, isNotNull);
+    expect((await sam.goalPhoto(cover.id))!.sublist(0, 2), [0xFF, 0xD8], reason: 'served as JPEG');
+    expect(await robin.goalPhoto(cover.id), isNull);
+    await alex.removeGoalPhoto(cover.id);
+    expect(await sam.goalPhoto(cover.id), isNull);
+
     // Paydays: logged as income with the real amount, undoable, and only by their owner.
     final salary = await alex.addPayday(const PaydayDraft(amount: 22500, frequency: 'semimonthly', days: [30, 15]));
     expect(salary.days, [15, 30]);

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/format.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
@@ -114,7 +115,7 @@ class _PaletteRow extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(selected ? Icons.check_circle_rounded : Icons.circle_outlined, color: selected ? p.primaryDeep : p.border),
+            Icon(selected ? AppIcons.checkFill : AppIcons.circle, color: selected ? p.primaryDeep : p.border),
           ],
         ),
       ),
@@ -139,13 +140,13 @@ class _Settings extends ConsumerWidget {
               const _MyPhotoTile(),
               ListTile(
                 leading: me.partner == null
-                    ? const Icon(Icons.favorite_outline_rounded)
+                    ? const Icon(AppIcons.heart)
                     : MemberAvatar(userId: me.partner!.id, name: me.partner!.name, size: 40),
                 title: Text(me.partner?.name ?? 'No partner yet'),
                 subtitle: Text(me.partner == null ? 'Share your invite code below' : 'Your partner'),
               ),
               ListTile(
-                leading: const Icon(Icons.cloud_outlined),
+                leading: const Icon(AppIcons.cloud),
                 title: const Text('Data source'),
                 subtitle: Text(apiUrl.isEmpty ? 'Demo data on this device' : apiUrl),
               ),
@@ -170,7 +171,7 @@ class _Settings extends ConsumerWidget {
           child: Column(
             children: [
               ListTile(
-                leading: const Icon(Icons.phonelink_setup_rounded),
+                leading: const Icon(AppIcons.phoneSetup),
                 title: const Text('Re-link a phone'),
                 subtitle: Text(
                   me.partner == null
@@ -181,7 +182,7 @@ class _Settings extends ConsumerWidget {
                 onTap: () => _relink(context, ref),
               ),
               ListTile(
-                leading: const Icon(Icons.devices_rounded),
+                leading: const Icon(AppIcons.devices),
                 title: const Text('Phones'),
                 subtitle: const Text('See where your account is signed in, and sign a phone out'),
                 onTap: () => showModalBottomSheet<void>(
@@ -192,7 +193,7 @@ class _Settings extends ConsumerWidget {
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.key_rounded),
+                leading: const Icon(AppIcons.key),
                 title: const Text('New recovery key'),
                 subtitle: const Text('Lost yours? Make a new one; the old one stops working'),
                 onTap: () => _newKey(context, ref),
@@ -202,7 +203,7 @@ class _Settings extends ConsumerWidget {
         ),
         const SizedBox(height: 24),
         OutlinedButton.icon(
-          icon: const Icon(Icons.phonelink_erase_rounded),
+          icon: const Icon(AppIcons.phoneRemove),
           label: const Text('Remove this phone'),
           onPressed: () => _removePhone(context, ref),
         ),
@@ -297,7 +298,7 @@ class _PhonesSheet extends ConsumerWidget {
                   for (final d in value)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(d.current ? Icons.smartphone_rounded : Icons.phone_android_outlined),
+                      leading: Icon(d.current ? AppIcons.phone : AppIcons.phone),
                       title: Text(d.current ? 'This phone' : (d.relinked ? 'Added with a re-link code' : 'Another phone')),
                       subtitle: Text(
                         [
@@ -387,19 +388,19 @@ class _MyPhotoTileState extends ConsumerState<_MyPhotoTile> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(AppIcons.photos),
               title: const Text('Choose photo'),
               onTap: () => Navigator.pop(sheet, 'gallery'),
             ),
             if (!kIsWeb)
               ListTile(
-                leading: const Icon(Icons.photo_camera_outlined),
+                leading: const Icon(AppIcons.camera),
                 title: const Text('Take photo'),
                 onTap: () => Navigator.pop(sheet, 'camera'),
               ),
             if (hasPhoto)
               ListTile(
-                leading: Icon(Icons.delete_outline_rounded, color: Theme.of(sheet).colorScheme.error),
+                leading: Icon(AppIcons.delete, color: Theme.of(sheet).colorScheme.error),
                 title: const Text('Remove photo'),
                 onTap: () => Navigator.pop(sheet, 'remove'),
               ),
@@ -465,7 +466,7 @@ class _MyPhotoTileState extends ConsumerState<_MyPhotoTile> {
                     shape: BoxShape.circle,
                     border: Border.all(color: p.surface, width: 2),
                   ),
-                  child: Icon(Icons.photo_camera_rounded, size: 12, color: p.onPrimary),
+                  child: Icon(AppIcons.cameraFill, size: 12, color: p.onPrimary),
                 ),
               ),
             ],

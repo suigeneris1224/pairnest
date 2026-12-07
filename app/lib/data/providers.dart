@@ -208,6 +208,9 @@ final hasDueRemindersProvider = Provider<bool>((ref) {
 /// and an unchanged one stays cached.
 final avatarProvider = FutureProvider.family<Uint8List?, (int, int)>((ref, key) => ref.watch(repositoryProvider).avatar(key.$1));
 
+/// A goal's cover photo bytes, keyed by (goal id, photo version) like [avatarProvider].
+final goalPhotoProvider = FutureProvider.family<Uint8List?, (int, int)>((ref, key) => ref.watch(repositoryProvider).goalPhoto(key.$1));
+
 /// Picks a photo from the gallery or camera; overridden in tests.
 final photoPickerProvider = Provider<Future<Uint8List?> Function(ImageSource source)>((ref) {
   return (source) async {
@@ -381,6 +384,7 @@ final _accountProviders = <ProviderOrFamily>[
   plansProvider,
   recapProvider,
   avatarProvider,
+  goalPhotoProvider,
   devicesProvider,
   pendingRecoveryKeyProvider,
 ];

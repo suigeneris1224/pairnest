@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
+import '../../core/motion/motion.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/categories.dart';
 import '../../core/widgets/nest_ui.dart';
@@ -33,53 +35,56 @@ class TxnTile extends StatelessWidget {
         : txn.isTransfer || txn.isRelease
         ? savingsCategory.color
         : incomeCategory.color;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: [
-            txn.isMove ? const PastelIcon(Icons.swap_horiz_rounded, tone: Pastel.sky, size: 44) : CategoryIcon(txn.category),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return PressScale(
+      enabled: onTap != null,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              txn.isMove ? const PastelIcon(AppIcons.move, tone: Pastel.sky, size: 44) : CategoryIcon(txn.category),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      txn.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        txn.isMove ? 'Moved between wallets' : style.label,
+                        if (txn.userName.isNotEmpty) txn.userName,
+                        if (walletName != null && !txn.isMove) walletName!,
+                        if (txn.isSplit) 'Split',
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: p.muted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    txn.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    '$sign${peso(txn.amount)}',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: amountColor),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    [
-                      txn.isMove ? 'Moved between wallets' : style.label,
-                      if (txn.userName.isNotEmpty) txn.userName,
-                      if (walletName != null && !txn.isMove) walletName!,
-                      if (txn.isSplit) 'Split',
-                    ].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: p.muted),
-                  ),
+                  Text(shortDate(txn.occurredOn), style: TextStyle(fontSize: 12, color: p.muted)),
                 ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '$sign${peso(txn.amount)}',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: amountColor),
-                ),
-                const SizedBox(height: 2),
-                Text(shortDate(txn.occurredOn), style: TextStyle(fontSize: 12, color: p.muted)),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

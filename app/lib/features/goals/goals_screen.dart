@@ -1,13 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/motion/motion.dart';
 import '../../core/format.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/categories.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/goal_banner.dart';
 import '../../core/widgets/member_colors.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../data/models.dart';
@@ -81,6 +85,65 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     }
   }
 
+  /// Choose, take or remove the goal's cover photo.
+  Future<void> _changePhoto(Goal goal) async {
+    final partner = ref.read(meProvider).partner?.name ?? 'your partner';
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      useRootNavigator: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SheetTitle('Cover photo for ${goal.name}'),
+            ListTile(
+              leading: const Icon(AppIcons.photos),
+              title: const Text('Choose photo'),
+              onTap: () => Navigator.pop(sheet, 'gallery'),
+            ),
+            if (!kIsWeb)
+              ListTile(
+                leading: const Icon(AppIcons.camera),
+                title: const Text('Take photo'),
+                onTap: () => Navigator.pop(sheet, 'camera'),
+              ),
+            if (goal.photoVersion != null)
+              ListTile(
+                leading: Icon(AppIcons.delete, color: Theme.of(sheet).colorScheme.error),
+                title: const Text('Remove photo'),
+                onTap: () => Navigator.pop(sheet, 'remove'),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Text(
+                'Only you and $partner can see it. Location data is removed.',
+                style: TextStyle(color: sheet.pn.muted, fontSize: 12.5),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+
+    final repo = ref.read(repositoryProvider);
+    try {
+      if (choice == 'remove') {
+        await repo.removeGoalPhoto(goal.id);
+        if (mounted) showSnack(context, 'Photo removed');
+      } else {
+        final bytes = await ref.read(photoPickerProvider)(choice == 'camera' ? ImageSource.camera : ImageSource.gallery);
+        if (bytes == null || !mounted) return;
+        await repo.uploadGoalPhoto(goal.id, bytes, 'photo.jpg');
+        if (mounted) showSnack(context, 'Cover photo updated');
+      }
+      ref.invalidate(goalsProvider);
+      ref.invalidate(plansProvider);
+    } catch (e) {
+      if (mounted) showSnack(context, friendlyError(e));
+    }
+  }
+
   Future<void> _restore(Goal goal) async {
     try {
       await ref.read(repositoryProvider).restoreGoal(goal.id);
@@ -114,7 +177,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                 showBack: false,
                 trailing: IconButton(
                   tooltip: 'New goal',
-                  icon: const Icon(Icons.add_rounded),
+                  icon: const Icon(AppIcons.add),
                   onPressed: () => _openSheet(const _GoalEditor()),
                 ),
               ),
@@ -153,6 +216,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                                       goal,
                                       onTap: () => openTransfer(context, ref, goal: goal),
                                       onEdit: () => _openSheet(_GoalEditor(existing: goal)),
+                                      onPhoto: () => _changePhoto(goal),
                                       onCancel: () => _cancel(goal),
                                     ),
                                   ),
@@ -202,7 +266,7 @@ class _CancelledGoalsState extends State<_CancelledGoals> {
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Row(
                 children: [
-                  Icon(Icons.inventory_2_outlined, size: 20, color: p.muted),
+                  Icon(AppIcons.archive, size: 20, color: p.muted),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text('Cancelled goals (${widget.goals.length})', style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -210,7 +274,7 @@ class _CancelledGoalsState extends State<_CancelledGoals> {
                   AnimatedRotation(
                     turns: _open ? 0.5 : 0,
                     duration: Motion.fast,
-                    child: Icon(Icons.expand_more_rounded, color: p.muted),
+                    child: Icon(AppIcons.chevronDown, color: p.muted),
                   ),
                 ],
               ),
@@ -290,7 +354,7 @@ class _SavedTogether extends StatelessWidget {
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
               ),
-              HeroPill(label: '${goals.length} ${goals.length == 1 ? 'goal' : 'goals'}', trailing: null, icon: Icons.track_changes_rounded),
+              HeroPill(label: '${goals.length} ${goals.length == 1 ? 'goal' : 'goals'}', trailing: null, icon: AppIcons.goalsFill),
             ],
           ),
           const SizedBox(height: 6),
@@ -326,10 +390,10 @@ class GoalArt extends StatelessWidget {
           Positioned(
             right: -size * 0.12,
             bottom: -size * 0.12,
-            child: Icon(goalIcons[icon] ?? Icons.star_rounded, size: size * 0.7, color: Colors.white.withValues(alpha: 0.25)),
+            child: Icon(goalIcons[icon] ?? AppIcons.starFill, size: size * 0.7, color: Colors.white.withValues(alpha: 0.25)),
           ),
           Center(
-            child: Icon(goalIcons[icon] ?? Icons.star_rounded, size: size * 0.42, color: Colors.white),
+            child: Icon(goalIcons[icon] ?? AppIcons.starFill, size: size * 0.46, color: Colors.white),
           ),
         ],
       ),
@@ -338,11 +402,12 @@ class GoalArt extends StatelessWidget {
 }
 
 class _GoalCard extends ConsumerWidget {
-  const _GoalCard(this.goal, {required this.onTap, required this.onEdit, required this.onCancel});
+  const _GoalCard(this.goal, {required this.onTap, required this.onEdit, required this.onPhoto, required this.onCancel});
 
   final Goal goal;
   final VoidCallback onTap;
   final VoidCallback onEdit;
+  final VoidCallback onPhoto;
   final VoidCallback onCancel;
 
   @override
@@ -360,12 +425,12 @@ class _GoalCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SceneBanner(kind: goal.icon, height: 84),
+          GoalBanner(goal: goal, height: 84),
           const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              PastelIcon(goalIcons[goal.icon] ?? Icons.star_rounded, tone: _toneFor(goal.icon), size: 44),
+              PastelIcon(goalIcons[goal.icon] ?? AppIcons.starFill, tone: _toneFor(goal.icon), size: 44),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -378,17 +443,21 @@ class _GoalCard extends ConsumerWidget {
                         ),
                         PopupMenuButton<VoidCallback>(
                           tooltip: 'Options for ${goal.name}',
-                          icon: Icon(Icons.more_horiz_rounded, color: p.muted),
+                          icon: Icon(AppIcons.more, color: p.muted),
                           padding: EdgeInsets.zero,
                           onSelected: (action) => action(),
                           itemBuilder: (_) => [
                             PopupMenuItem(
                               value: onEdit,
-                              child: const ListTile(leading: Icon(Icons.edit_outlined), title: Text('Edit goal'), dense: true),
+                              child: const ListTile(leading: Icon(AppIcons.edit), title: Text('Edit goal'), dense: true),
+                            ),
+                            PopupMenuItem(
+                              value: onPhoto,
+                              child: const ListTile(leading: Icon(AppIcons.photos), title: Text('Cover photo'), dense: true),
                             ),
                             PopupMenuItem(
                               value: onCancel,
-                              child: const ListTile(leading: Icon(Icons.cancel_outlined), title: Text('Cancel goal'), dense: true),
+                              child: const ListTile(leading: Icon(AppIcons.cancel), title: Text('Cancel goal'), dense: true),
                             ),
                           ],
                         ),
@@ -426,7 +495,7 @@ class _GoalCard extends ConsumerWidget {
                     Row(
                       children: [
                         if (goal.targetDate != null) ...[
-                          Icon(Icons.flag_rounded, size: 14, color: p.muted),
+                          Icon(AppIcons.flagFill, size: 14, color: p.muted),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
@@ -591,7 +660,7 @@ class _GoalEditorState extends ConsumerState<_GoalEditor> {
               child: InputDecorator(
                 decoration: const InputDecoration(
                   labelText: 'Target date (optional)',
-                  suffixIcon: Icon(Icons.calendar_today_rounded, size: 18),
+                  suffixIcon: Icon(AppIcons.calendar, size: 18),
                 ),
                 child: Text(_date == null ? 'No date' : longDate(_date!)),
               ),

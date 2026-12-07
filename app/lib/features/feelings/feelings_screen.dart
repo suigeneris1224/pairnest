@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../core/motion/motion.dart';
 import '../../core/format.dart';
@@ -42,7 +43,7 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen> {
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 16)),
                     onPressed: () => context.push('/feelings/check-in'),
-                    icon: const Icon(Icons.favorite_rounded, size: 18),
+                    icon: const Icon(AppIcons.heartFill, size: 18),
                     label: const Text('Check in'),
                   ),
                 ),
@@ -140,7 +141,7 @@ class _Recent extends ConsumerWidget {
                       if (m.isPrivate)
                         Tooltip(
                           message: 'Only you can see this',
-                          child: Icon(Icons.lock_rounded, size: 18, color: p.muted),
+                          child: Icon(AppIcons.lockFill, size: 18, color: p.muted),
                         ),
                     ],
                   ),

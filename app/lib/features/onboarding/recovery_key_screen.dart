@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/mascot/mascot.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/nest_ui.dart';
@@ -92,7 +93,7 @@ class RecoveryKeyCard extends StatelessWidget {
               Clipboard.setData(ClipboardData(text: recoveryKey));
               showSnack(context, 'Recovery key copied');
             },
-            icon: const Icon(Icons.copy_rounded, size: 18),
+            icon: const Icon(AppIcons.copy, size: 18),
             label: const Text('Copy'),
           ),
         ],

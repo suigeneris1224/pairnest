@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/categories.dart';
 import '../../core/widgets/common.dart';
@@ -196,7 +197,7 @@ class BillsSection extends ConsumerWidget {
     final p = context.pn;
     final bills = ref.watch(billsProvider);
     return SectionCard(
-      icon: Icons.receipt_long_rounded,
+      icon: AppIcons.receiptFill,
       title: 'Bills',
       action: 'Add bill',
       onAction: () => openBillEditor(context),
@@ -218,7 +219,7 @@ class BillsSection extends ConsumerWidget {
                   alignment: Alignment.centerRight,
                   padding: const EdgeInsets.only(right: 12),
                   color: Theme.of(context).colorScheme.error.withValues(alpha: 0.12),
-                  child: Icon(Icons.delete_outline_rounded, color: Theme.of(context).colorScheme.error, semanticLabel: 'Delete'),
+                  child: Icon(AppIcons.delete, color: Theme.of(context).colorScheme.error, semanticLabel: 'Delete'),
                 ),
                 onDismissed: (_) => _delete(context, ref, bill),
                 child: BillRow(
@@ -227,7 +228,7 @@ class BillsSection extends ConsumerWidget {
                   trailing: IconButton(
                     tooltip: 'Mark ${bill.title} paid',
                     visualDensity: VisualDensity.compact,
-                    icon: Icon(Icons.check_circle_outline_rounded, color: p.primaryDeep),
+                    icon: Icon(AppIcons.check, color: p.primaryDeep),
                     onPressed: () => payBill(context, ref, bill),
                   ),
                 ),
@@ -354,7 +355,7 @@ class _BillEditorState extends ConsumerState<BillEditor> {
               child: InputDecorator(
                 decoration: InputDecoration(
                   labelText: _existing == null ? 'First due date' : 'Next due date',
-                  suffixIcon: const Icon(Icons.calendar_today_rounded, size: 18),
+                  suffixIcon: const Icon(AppIcons.calendar, size: 18),
                 ),
                 child: Text(longDate(_due)),
               ),

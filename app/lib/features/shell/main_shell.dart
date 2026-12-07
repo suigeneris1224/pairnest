@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/motion/motion.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 
 class MainShell extends StatelessWidget {
@@ -11,11 +13,11 @@ class MainShell extends StatelessWidget {
 
   // (outlined, filled, label) — outlined when idle, filled when active.
   static const _items = [
-    (Icons.home_outlined, Icons.home_rounded, 'Home'),
-    (Icons.format_list_bulleted_rounded, Icons.view_list_rounded, 'Activity'),
-    (Icons.track_changes_outlined, Icons.track_changes_rounded, 'Goals'),
-    (Icons.favorite_border_rounded, Icons.favorite_rounded, 'Feelings'),
-    (Icons.people_outline_rounded, Icons.people_alt_rounded, 'Us'),
+    (AppIcons.home, AppIcons.homeFill, 'Home'),
+    (AppIcons.activity, AppIcons.activityFill, 'Activity'),
+    (AppIcons.goals, AppIcons.goalsFill, 'Goals'),
+    (AppIcons.heart, AppIcons.heartFill, 'Feelings'),
+    (AppIcons.people, AppIcons.peopleFill, 'Us'),
   ];
 
   @override
@@ -50,7 +52,10 @@ class MainShell extends StatelessWidget {
                     activeIcon: _items[i].$2,
                     label: _items[i].$3,
                     selected: shell.currentIndex == i,
-                    onTap: () => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+                    onTap: () {
+                      if (i != shell.currentIndex) HapticFeedback.selectionClick();
+                      shell.goBranch(i, initialLocation: i == shell.currentIndex);
+                    },
                   ),
                 ),
             ],
@@ -84,9 +89,9 @@ class _NavItem extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             AnimatedScale(
-              scale: selected ? 1.1 : 1,
-              duration: Motion.fast,
-              curve: Motion.curve,
+              scale: selected && !Motion.reduced(context) ? 1.08 : 1,
+              duration: Motion.medium,
+              curve: Motion.spring,
               child: AnimatedSwitcher(
                 duration: Motion.fast,
                 child: Icon(selected ? activeIcon : icon, key: ValueKey(selected), color: color, size: 24),
@@ -94,9 +99,10 @@ class _NavItem extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             ExcludeSemantics(
-              child: Text(
-                label,
+              child: AnimatedDefaultTextStyle(
+                duration: Motion.durationOf(context, Motion.fast),
                 style: TextStyle(fontSize: 11, color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+                child: Text(label),
               ),
             ),
           ],

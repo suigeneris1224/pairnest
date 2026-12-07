@@ -77,12 +77,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootKey,
         pageBuilder: (_, state) {
           final type = state.uri.queryParameters['type'] ?? 'expense';
-          final existing = state.extra is Txn ? state.extra as Txn : null;
-          return _page(
-            state,
-            AddTransactionScreen(key: ValueKey('$type-${existing?.id}'), initialType: type, existing: existing),
-            sheet: true,
-          );
+          final extra = state.extra;
+          final existing = extra is TxnEditArgs ? extra.txn : (extra is Txn ? extra : null);
+          final child = AddTransactionScreen(key: ValueKey('$type-${existing?.id}'), initialType: type, existing: existing);
+          final origin = extra is TxnEditArgs ? extra.origin : null;
+          return origin == null ? _page(state, child, sheet: true) : _expandPage(state, child, origin);
         },
       ),
       StatefulShellRoute(
@@ -186,6 +185,50 @@ Page<void> _page(GoRouterState state, Widget child, {bool sheet = false}) {
       );
     },
   );
+}
+
+/// Grows the new screen out of [origin] (a tapped row), rounding off as it
+/// opens, and shrinks back into it on close.
+Page<void> _expandPage(GoRouterState state, Widget child, Rect origin) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: Motion.medium + const Duration(milliseconds: 80),
+    reverseTransitionDuration: Motion.medium,
+    transitionsBuilder: (context, animation, secondary, child) {
+      if (Motion.reduced(context)) return child;
+      final curved = CurvedAnimation(parent: animation, curve: Motion.emphasized, reverseCurve: Curves.easeInCubic);
+      final fade = CurvedAnimation(parent: animation, curve: const Interval(0, 0.45, curve: Curves.easeOut));
+      return AnimatedBuilder(
+        animation: curved,
+        child: child,
+        builder: (context, child) {
+          final full = Offset.zero & MediaQuery.sizeOf(context);
+          final t = curved.value;
+          return FadeTransition(
+            opacity: fade,
+            child: ClipRRect(
+              clipper: _RectClip(Rect.lerp(origin, full, t)!, 16 * (1 - t)),
+              child: child,
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
+class _RectClip extends CustomClipper<RRect> {
+  _RectClip(this.rect, this.radius);
+
+  final Rect rect;
+  final double radius;
+
+  @override
+  RRect getClip(Size size) => RRect.fromRectAndRadius(rect, Radius.circular(radius));
+
+  @override
+  bool shouldReclip(_RectClip old) => old.rect != rect || old.radius != radius;
 }
 
 /// Crossfades between bottom-nav tabs while keeping each tab's state alive.

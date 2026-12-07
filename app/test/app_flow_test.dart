@@ -13,6 +13,7 @@ import 'package:pairnest/core/widgets/member_avatar.dart';
 import 'package:pairnest/core/widgets/nest_ui.dart';
 import 'package:pairnest/core/mascot/mascot.dart';
 import 'package:pairnest/core/pref_keys.dart';
+import 'package:pairnest/features/expense/add_transaction_screen.dart';
 import 'package:pairnest/features/settle/settle_screen.dart';
 import 'package:pairnest/core/theme/palettes.dart';
 import 'package:pairnest/data/mock_repository.dart';
@@ -258,6 +259,37 @@ void main() {
     await tester.tap(find.text('Undo'));
     await _settle(tester);
     expect(find.text('Groceries'), findsOneWidget);
+  });
+
+  testWidgets('switching months keeps the last list on screen until the next one loads', (tester) async {
+    final container = await _signedIn(tester, repo: MockRepository(latency: const Duration(milliseconds: 300)));
+    container.read(routerProvider).go('/activity');
+    await _settle(tester);
+    expect(find.text('Groceries'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Groceries'), findsOneWidget, reason: 'the last month stays, dimmed, while loading');
+    expect(find.byType(SkeletonList), findsNothing);
+
+    await _settle(tester);
+    expect(find.text('Groceries'), findsNothing);
+    expect(find.text('No transactions this month'), findsOneWidget);
+  });
+
+  testWidgets('Save shows a spinner while the expense is saving', (tester) async {
+    final container = await _signedIn(tester, repo: MockRepository(latency: const Duration(milliseconds: 300)));
+    container.read(routerProvider).push('/add');
+    await _settle(tester);
+
+    await tester.enterText(find.byType(TextField).first, '250');
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.descendant(of: find.byType(FilledButton), matching: find.byType(CircularProgressIndicator)), findsOneWidget);
+
+    await _settle(tester);
+    expect(find.byType(AddTransactionScreen), findsNothing);
+    expect(find.text('Expense saved'), findsOneWidget);
   });
 
   testWidgets('a due bill on Home can be marked paid', (tester) async {
@@ -732,6 +764,48 @@ void main() {
     expect(thisMonth.map((t) => t.title), isNot(contains('Old dinner')));
     final range = await resolve(container.read(transactionsRangeProvider((DateTime(now.year, now.month - 1, 1), now, '')).future));
     expect(range.map((t) => t.title), containsAll(['Old dinner', 'Weekly groceries']));
+  });
+
+  testWidgets("a goal's cover photo replaces its painted scene, and can be removed", (tester) async {
+    final png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAE0lEQVR4nGMM6ElhgAEmOAsvBwA/cAFIjcJkMQAAAABJRU5ErkJggg==');
+    final repo = MockRepository(latency: Duration.zero);
+    final container = await _signedIn(tester, repo: repo, overrides: [photoPickerProvider.overrideWithValue((_) async => png)]);
+    Future<T> resolve<T>(Future<T> f) async {
+      await _settle(tester);
+      return f;
+    }
+
+    Future<Goal> japan() async => (await resolve(repo.goals())).firstWhere((g) => g.name == 'Japan Trip');
+    final photos = find.descendant(of: find.byType(SceneBanner), matching: find.byType(Image));
+
+    container.read(routerProvider).go('/goals');
+    await _settle(tester);
+    expect(photos, findsNothing);
+    await tester.scrollUntilVisible(find.byTooltip('Options for Japan Trip'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byTooltip('Options for Japan Trip'));
+    await _settle(tester);
+    await tester.tap(find.text('Cover photo'));
+    await _settle(tester);
+    expect(find.text('Remove photo'), findsNothing);
+    await tester.tap(find.text('Choose photo'));
+    await _settle(tester);
+
+    expect(find.text('Cover photo updated'), findsOneWidget);
+    final id = (await japan()).id;
+    expect((await japan()).photoVersion, isNotNull);
+    expect(await resolve(repo.goalPhoto(id)), png);
+    expect(photos, findsWidgets);
+
+    // Remove it: the painted scene comes back.
+    await tester.tap(find.byTooltip('Options for Japan Trip'));
+    await _settle(tester);
+    await tester.tap(find.text('Cover photo'));
+    await _settle(tester);
+    await tester.tap(find.text('Remove photo'));
+    await _settle(tester);
+    expect(find.text('Photo removed'), findsOneWidget);
+    expect((await japan()).photoVersion, isNull);
+    expect(photos, findsNothing);
   });
 
   testWidgets('you can add and remove your profile photo', (tester) async {

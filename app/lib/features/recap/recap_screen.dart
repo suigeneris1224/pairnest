@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
 import '../../core/mascot/mascot.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/categories.dart';
 import '../../core/widgets/common.dart';
@@ -71,17 +72,17 @@ class _RecapScreenState extends ConsumerState<RecapScreen> {
                   onPressed: _sharing || recap.value == null || recap.value!.isEmpty ? null : _share,
                   icon: _sharing
                       ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.ios_share_rounded),
+                      : const Icon(AppIcons.share),
                 ),
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  IconButton(tooltip: 'Previous month', icon: const Icon(Icons.chevron_left_rounded), onPressed: () => _shift(-1)),
+                  IconButton(tooltip: 'Previous month', icon: const Icon(AppIcons.chevronLeft), onPressed: () => _shift(-1)),
                   Text(monthLabel(_month), style: const TextStyle(fontWeight: FontWeight.w700)),
                   IconButton(
                     tooltip: 'Next month',
-                    icon: const Icon(Icons.chevron_right_rounded),
+                    icon: const Icon(AppIcons.chevronRight),
                     onPressed: isFuture || _month == monthStart(now) ? null : () => _shift(1),
                   ),
                 ],
@@ -218,7 +219,7 @@ class _RecapCard extends ConsumerWidget {
             ),
             if (r.topCategories.isNotEmpty)
               section(
-                Icons.pie_chart_outline_rounded,
+                AppIcons.budget,
                 'Where it went',
                 Column(
                   children: [
@@ -254,7 +255,7 @@ class _RecapCard extends ConsumerWidget {
               ),
             if (r.savedNet > 0 || r.goalsCompleted.isNotEmpty)
               section(
-                Icons.track_changes_rounded,
+                AppIcons.goalsFill,
                 'Saved together',
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,7 +284,7 @@ class _RecapCard extends ConsumerWidget {
               ),
             if (r.paidBy.length > 1 && r.spent > 0)
               section(
-                Icons.people_alt_outlined,
+                AppIcons.people,
                 'Who paid',
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -310,7 +311,7 @@ class _RecapCard extends ConsumerWidget {
                 ),
               ),
             section(
-              Icons.favorite_outline_rounded,
+              AppIcons.heart,
               'Moments',
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

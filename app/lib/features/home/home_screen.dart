@@ -2,16 +2,20 @@ import '../../core/pref_keys.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
 import '../../core/mascot/mascot.dart';
 import '../../core/motion/motion.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
+import '../../core/theme/tokens.dart';
 import '../../core/widgets/bank_card.dart';
 import '../../core/widgets/categories.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/goal_banner.dart';
 import '../../core/widgets/member_avatar.dart';
 import '../../core/widgets/mood_face.dart';
 import '../../core/widgets/nest_ui.dart';
@@ -100,7 +104,7 @@ class _Header extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Icon(Icons.favorite_border_rounded, color: p.accent, size: 18),
+                    Icon(AppIcons.heart, color: p.accent, size: 18),
                   ],
                 ),
                 Text('Better money. Happier together.', maxLines: 2, style: TextStyle(color: p.muted, fontSize: 12)),
@@ -115,13 +119,18 @@ class _Header extends ConsumerWidget {
                 Positioned(
                   right: -8,
                   bottom: 0,
-                  child: MascotPair(
-                    width: birds + 8,
-                    branch: true,
-                    animate: true,
-                    controller: ref.watch(mascotControllerProvider),
-                    // Near or over budget: a calm, thoughtful look.
-                    mood: budgetTight ? MascotMood.thoughtful : MascotMood.idle,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTap: () => ref.read(mascotControllerProvider).react(MascotReaction.cheer),
+                    child: MascotPair(
+                      width: birds + 8,
+                      branch: true,
+                      animate: true,
+                      controller: ref.watch(mascotControllerProvider),
+                      // Near or over budget: a calm, thoughtful look.
+                      mood: budgetTight ? MascotMood.thoughtful : MascotMood.idle,
+                    ),
                   ),
                 ),
                 Positioned(
@@ -134,7 +143,7 @@ class _Header extends ConsumerWidget {
                       isLabelVisible: unseen,
                       smallSize: 9,
                       backgroundColor: const Color(0xFFEF8A7A),
-                      child: Icon(Icons.notifications_none_rounded, color: p.heading, size: 26),
+                      child: Icon(AppIcons.bell, color: p.heading, size: 26),
                     ),
                   ),
                 ),
@@ -276,7 +285,7 @@ class _RecapNudgeState extends ConsumerState<_RecapNudge> {
             padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
             child: Row(
               children: [
-                Icon(Icons.auto_awesome_outlined, size: 20, color: tone.foreground(p)),
+                Icon(AppIcons.sparkle, size: 20, color: tone.foreground(p)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -286,11 +295,11 @@ class _RecapNudgeState extends ConsumerState<_RecapNudge> {
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: tone.foreground(p)),
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, size: 18, color: tone.foreground(p)),
+                Icon(AppIcons.chevronRight, size: 18, color: tone.foreground(p)),
                 IconButton(
                   tooltip: 'Dismiss recap',
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.close_rounded, size: 18, color: tone.foreground(p)),
+                  icon: Icon(AppIcons.close, size: 18, color: tone.foreground(p)),
                   onPressed: () {
                     prefs.setBool(key, true);
                     setState(() => _dismissed = true);
@@ -336,7 +345,7 @@ class _BillReminders extends ConsumerWidget {
               if (due.length > 1)
                 Row(
                   children: [
-                    Icon(Icons.notifications_active_rounded, size: 18, color: tone),
+                    Icon(AppIcons.bellRinging, size: 18, color: tone),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -380,7 +389,7 @@ class _WalletsRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                PastelIcon(Icons.account_balance_wallet_outlined, tone: Pastel.sky, size: 36),
+                PastelIcon(AppIcons.wallet, tone: Pastel.sky, size: 36),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -394,7 +403,7 @@ class _WalletsRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: p.muted),
+                Icon(AppIcons.chevronRight, color: p.muted),
               ],
             ),
           ),
@@ -435,7 +444,7 @@ class _WalletsRow extends StatelessWidget {
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(color: p.border, width: 1.5),
                         ),
-                        child: Icon(Icons.add_rounded, color: p.muted),
+                        child: Icon(AppIcons.add, color: p.muted),
                       ),
                     ),
                   ),
@@ -471,7 +480,7 @@ class _PaydayReminder extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
               child: Row(
                 children: [
-                  Icon(Icons.payments_rounded, size: 20, color: tone.foreground(p)),
+                  Icon(AppIcons.cashFill, size: 20, color: tone.foreground(p)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -553,7 +562,7 @@ class _SettleNudge extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
             child: Row(
               children: [
-                Icon(Icons.handshake_outlined, size: 20, color: Pastel.peach.foreground(p)),
+                Icon(AppIcons.settle, size: 20, color: Pastel.peach.foreground(p)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -567,7 +576,7 @@ class _SettleNudge extends ConsumerWidget {
                   'Settle up',
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Pastel.peach.foreground(p)),
                 ),
-                Icon(Icons.chevron_right_rounded, size: 18, color: Pastel.peach.foreground(p)),
+                Icon(AppIcons.chevronRight, size: 18, color: Pastel.peach.foreground(p)),
               ],
             ),
           ),
@@ -585,14 +594,14 @@ class _FeedTypeBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, tone) = switch (type) {
-      'expense' => (Icons.receipt_long_rounded, Pastel.sage),
-      'income' => (Icons.savings_rounded, Pastel.sky),
-      'goal' => (Icons.track_changes_rounded, Pastel.lavender),
-      'mood' => (Icons.favorite_rounded, Pastel.peach),
-      'settle' => (Icons.handshake_rounded, Pastel.peach),
-      'topup' => (Icons.account_balance_wallet_rounded, Pastel.sky),
-      'device' => (Icons.phonelink_lock_rounded, Pastel.peach),
-      _ => (Icons.chat_bubble_rounded, Pastel.lavender),
+      'expense' => (AppIcons.receiptFill, Pastel.sage),
+      'income' => (AppIcons.savingsFill, Pastel.sky),
+      'goal' => (AppIcons.goalsFill, Pastel.lavender),
+      'mood' => (AppIcons.heartFill, Pastel.peach),
+      'settle' => (AppIcons.settleFill, Pastel.peach),
+      'topup' => (AppIcons.walletFill, Pastel.sky),
+      'device' => (AppIcons.phoneLock, Pastel.peach),
+      _ => (AppIcons.chatFill, Pastel.lavender),
     };
     return Container(
       decoration: BoxDecoration(
@@ -627,19 +636,19 @@ class _DashboardBody extends ConsumerWidget {
             children: [
               for (final (i, tile) in [
                 ActionTile(
-                  icon: Icons.account_balance_wallet_outlined,
+                  icon: AppIcons.wallet,
                   label: 'Add Expense',
                   tone: Pastel.sage,
                   onTap: () => context.push('/add'),
                 ),
-                ActionTile(icon: Icons.swap_horiz_rounded, label: 'Transfer', tone: Pastel.sky, onTap: () => openTransfer(context, ref)),
+                ActionTile(icon: AppIcons.move, label: 'Transfer', tone: Pastel.sky, onTap: () => openTransfer(context, ref)),
                 ActionTile(
-                  icon: Icons.track_changes_rounded,
+                  icon: AppIcons.goalsFill,
                   label: 'Set Goal',
                   tone: Pastel.lavender,
                   onTap: () => context.go('/goals?new=1'),
                 ),
-                ActionTile(icon: Icons.more_horiz_rounded, label: 'More', tone: Pastel.peach, onTap: () => _showMore(context)),
+                ActionTile(icon: AppIcons.more, label: 'More', tone: Pastel.peach, onTap: () => _showMore(context)),
               ].indexed) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: tile)],
             ],
           ),
@@ -648,7 +657,7 @@ class _DashboardBody extends ConsumerWidget {
         FadeSlideIn(
           index: 2,
           child: SectionCard(
-            icon: Icons.bar_chart_rounded,
+            icon: AppIcons.chart,
             title: "This Month's Spending",
             onAction: () => context.go('/activity'),
             child: SpendingDonut(spending: data.spending, hideAmounts: hide),
@@ -683,13 +692,13 @@ class _DashboardBody extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final (icon, label, route, tone) in const [
-              (Icons.chat_bubble_outline_rounded, 'Money Talks', '/us/talks', Pastel.lavender),
-              (Icons.event_rounded, 'Date & Life Planner', '/us/planner', Pastel.peach),
-              (Icons.pie_chart_outline_rounded, 'Budgets, Bills & Paydays', '/home/budgets', Pastel.sage),
-              (Icons.handshake_outlined, 'Settle Up', '/home/settle', Pastel.peach),
-              (Icons.account_balance_wallet_outlined, 'Wallets', '/home/wallets', Pastel.sky),
-              (Icons.auto_awesome_outlined, 'Monthly recap', '/home/recap', Pastel.lavender),
-              (Icons.palette_outlined, 'Personalize', '/us/personalize', Pastel.sky),
+              (AppIcons.chat, 'Money Talks', '/us/talks', Pastel.lavender),
+              (AppIcons.planner, 'Date & Life Planner', '/us/planner', Pastel.peach),
+              (AppIcons.budget, 'Budgets, Bills & Paydays', '/home/budgets', Pastel.sage),
+              (AppIcons.settle, 'Settle Up', '/home/settle', Pastel.peach),
+              (AppIcons.wallet, 'Wallets', '/home/wallets', Pastel.sky),
+              (AppIcons.sparkle, 'Monthly recap', '/home/recap', Pastel.lavender),
+              (AppIcons.palette, 'Personalize', '/us/personalize', Pastel.sky),
             ])
               ListTile(
                 leading: PastelIcon(icon, tone: tone, size: 40),
@@ -821,7 +830,7 @@ class _BalanceCard extends ConsumerWidget {
     final me = ref.watch(meProvider);
     final change = data.changeVsLastMonth;
     final big = Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 30, height: 1.1);
-    const soft = TextStyle(color: Color(0xDDFFFFFF), fontSize: 12.5);
+    const soft = TextStyle(color: NestColors.onHeroSoft, fontSize: 12.5);
     // What's actually in the shared wallets, beside what the plan says is left.
     final shared = [
       for (final w in data.wallets)
@@ -835,13 +844,14 @@ class _BalanceCard extends ConsumerWidget {
       cardRatio: 1.85,
       cardMinHeight: 204,
       dense: true,
+      sweepKey: data,
       corner: pot == null || noBudget ? null : _SharedPot(pot, hide: hide, low: b.remaining > 0 && pot < b.remaining),
       holder: me.coupleNames.toUpperCase(),
       number: (me.couple?.id ?? 0).toString().padLeft(4, '0'),
       onTap: () => context.push('/home/budgets'),
       trailing: FittedBox(
         fit: BoxFit.scaleDown,
-        child: HeroPill(icon: Icons.calendar_today_rounded, label: monthShort(b.month), onTap: () => context.push('/home/budgets')),
+        child: HeroPill(icon: AppIcons.calendar, label: monthShort(b.month), onTap: () => context.push('/home/budgets')),
       ),
       strip: _WalletStats(data, hide: hide),
       child: Column(
@@ -862,7 +872,11 @@ class _BalanceCard extends ConsumerWidget {
                   radius: 18,
                   child: Padding(
                     padding: const EdgeInsets.all(2),
-                    child: Icon(hide ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 17, color: Colors.white),
+                    child: AnimatedSwap(
+                      swapKey: hide,
+                      duration: Motion.fast,
+                      child: Icon(hide ? AppIcons.hide : AppIcons.show, size: 17, color: Colors.white),
+                    ),
                   ),
                 ),
               ),
@@ -872,7 +886,11 @@ class _BalanceCard extends ConsumerWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: hide ? Text('₱ ••••••', style: big) : AnimatedAmount(pot, style: big),
+              child: AnimatedSwap(
+                swapKey: hide,
+                alignment: Alignment.centerLeft,
+                child: hide ? Text('₱ ••••••', style: big) : AnimatedAmount(pot, style: big),
+              ),
             ),
             const SizedBox(height: 2),
             const Text('Set your shared budget ›', style: soft),
@@ -882,14 +900,18 @@ class _BalanceCard extends ConsumerWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: hide
-                  ? Text('₱ ••••••', style: big)
-                  : AnimatedAmount(b.remaining.abs(), style: big, prefix: b.remaining < 0 ? '-' : ''),
+              child: AnimatedSwap(
+                swapKey: hide,
+                alignment: Alignment.centerLeft,
+                child: hide
+                    ? Text('₱ ••••••', style: big)
+                    : AnimatedAmount(b.remaining.abs(), style: big, prefix: b.remaining < 0 ? '-' : ''),
+              ),
             ),
             if (change != null) ...[
               Row(
                 children: [
-                  Icon(change > 0 ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded, size: 14, color: const Color(0xDDFFFFFF)),
+                  Icon(change > 0 ? AppIcons.arrowUp : AppIcons.arrowDown, size: 14, color: NestColors.onHeroSoft),
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
@@ -938,15 +960,15 @@ class _SharedPot extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.favorite_rounded, size: 11, color: Color(0xDDFFFFFF)),
+                const Icon(AppIcons.heartFill, size: 11, color: NestColors.onHeroSoft),
                 const SizedBox(width: 4),
-                const Text('Shared ', style: TextStyle(color: Color(0xDDFFFFFF), fontSize: 11)),
+                const Text('Shared ', style: TextStyle(color: NestColors.onHeroSoft, fontSize: 11)),
                 Text(
                   money,
                   style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
                 ),
-                if (low) const Text(' · top up?', style: TextStyle(color: Color(0xDDFFFFFF), fontSize: 11)),
-                const Icon(Icons.chevron_right_rounded, size: 16, color: Colors.white),
+                if (low) const Text(' · top up?', style: TextStyle(color: NestColors.onHeroSoft, fontSize: 11)),
+                const Icon(AppIcons.chevronRight, size: 16, color: Colors.white),
               ],
             ),
           ),
@@ -984,7 +1006,7 @@ class _WalletStats extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.w600, color: p.heading),
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: p.heading),
+            Icon(AppIcons.chevronRight, color: p.heading),
           ],
         ),
       );
@@ -1064,7 +1086,7 @@ class _PaydayLine extends ConsumerWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Row(
         children: [
-          Icon(Icons.payments_outlined, size: 16, color: Pastel.sky.foreground(p)),
+          Icon(AppIcons.cash, size: 16, color: Pastel.sky.foreground(p)),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -1105,7 +1127,7 @@ class _GoalsPeek extends ConsumerWidget {
     final top = [...?goals]..sort((a, b) => b.ratio.compareTo(a.ratio));
 
     return SectionCard(
-      icon: Icons.track_changes_rounded,
+      icon: AppIcons.goalsFill,
       title: 'Savings Goals',
       onAction: () => context.go('/goals'),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
@@ -1116,12 +1138,12 @@ class _GoalsPeek extends ConsumerWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SceneBanner(kind: top.first.icon, height: 58, radius: 14),
+                GoalBanner(goal: top.first, height: 58, radius: 14),
                 for (final g in top.take(2)) ...[
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      PastelIcon(goalIcons[g.icon] ?? Icons.star_rounded, tone: Pastel.sage, size: 34),
+                      PastelIcon(goalIcons[g.icon] ?? AppIcons.starFill, tone: Pastel.sage, size: 34),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -1161,10 +1183,10 @@ class _FeelsCard extends StatelessWidget {
     final p = context.pn;
     final lavender = Pastel.lavender;
     return SectionCard(
-      icon: Icons.favorite_rounded,
+      icon: AppIcons.heartFill,
       title: 'Pairnest Feels',
       action: 'View history',
-      actionIcon: Icons.history_rounded,
+      actionIcon: AppIcons.history,
       onAction: () => context.go('/feelings'),
       color: Color.lerp(p.surface, lavender.light, p.isDark ? 0.08 : 0.45),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
@@ -1187,7 +1209,7 @@ class _FeelsCard extends StatelessWidget {
                 child: _MoodChoice(
                   label: 'Talk',
                   onTap: () => context.go('/us/talks'),
-                  child: PastelIcon(Icons.chat_bubble_outline_rounded, tone: lavender, size: 32),
+                  child: PastelIcon(AppIcons.chat, tone: lavender, size: 32),
                 ),
               ),
             ],
@@ -1209,7 +1231,10 @@ class _MoodChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     return PressScale(
       child: InkWell(
-        onTap: onTap,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(2),
@@ -1250,7 +1275,7 @@ class _UpcomingCard extends ConsumerWidget {
     final shown = items.take(2).map((e) => e.$2).toList();
 
     return SectionCard(
-      icon: Icons.calendar_month_rounded,
+      icon: AppIcons.calendarMonth,
       title: 'Upcoming',
       action: bills.isEmpty ? 'Calendar' : 'Bills',
       onAction: () => context.go(bills.isEmpty ? '/us/planner' : '/home/budgets'),
@@ -1281,7 +1306,7 @@ class _PlanRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            SizedBox(width: 56, child: SceneBanner(kind: plan.isDate ? 'date' : (plan.goal?.icon ?? 'star'), height: 46, radius: 12)),
+            SizedBox(width: 56, child: GoalBanner(goal: plan.isDate ? null : plan.goal, kind: plan.isDate ? 'date' : null, height: 46, radius: 12)),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -1289,7 +1314,7 @@ class _PlanRow extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(plan.isDate ? Icons.favorite_rounded : Icons.flag_rounded, size: 13, color: p.heading),
+                      Icon(plan.isDate ? AppIcons.planDate : AppIcons.planLife, size: 13, color: p.heading),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(

@@ -1163,6 +1163,48 @@ class PairnestApiTest extends TestCase
         $this->assertCount(0, Storage::disk('local')->allFiles('avatars'));
     }
 
+    public function test_goal_cover_photos_are_private_to_the_couple(): void
+    {
+        Storage::fake('local');
+        [$couple, $alex, $sam] = $this->pair();
+        [, $other] = $this->pair();
+        $goal = $couple->goals()->create(['name' => 'Japan Trip', 'icon' => 'travel', 'target_amount' => 80000]);
+
+        Sanctum::actingAs($alex);
+        $this->getJson('/api/v1/goals')->assertJsonPath('0.photo_version', null);
+        $this->postJson("/api/v1/goals/{$goal->id}/photo", ['photo' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')])->assertUnprocessable();
+        $first = $this->postJson("/api/v1/goals/{$goal->id}/photo", ['photo' => UploadedFile::fake()->image('tokyo.png', 900, 900)])
+            ->assertOk()->json('photo_version');
+        $this->assertNotNull($first);
+        $path = $goal->fresh()->photo_path;
+        [$w, $h, $type] = getimagesizefromstring(Storage::disk('local')->get($path));
+        $this->assertSame([1000, 500, IMAGETYPE_JPEG], [$w, $h, $type]);
+
+        Sanctum::actingAs($sam);
+        $this->getJson('/api/v1/goals')->assertJsonPath('0.photo_version', $first)->assertJsonMissingPath('0.photo_path');
+        $this->get("/api/v1/goals/{$goal->id}/photo")->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+
+        Sanctum::actingAs($other);
+        $this->get("/api/v1/goals/{$goal->id}/photo")->assertNotFound();
+        $this->postJson("/api/v1/goals/{$goal->id}/photo", ['photo' => UploadedFile::fake()->image('x.png', 100, 100)])->assertNotFound();
+        $this->deleteJson("/api/v1/goals/{$goal->id}/photo")->assertNotFound();
+
+        Sanctum::actingAs($alex);
+        $this->travel(2)->seconds();
+        $second = $this->postJson("/api/v1/goals/{$goal->id}/photo", ['photo' => UploadedFile::fake()->image('kyoto.jpg', 400, 800)])->json('photo_version');
+        $this->assertNotSame($first, $second);
+        Storage::disk('local')->assertMissing($path);
+
+        $this->deleteJson("/api/v1/goals/{$goal->id}/photo")->assertOk()->assertJsonPath('photo_version', null);
+        $this->get("/api/v1/goals/{$goal->id}/photo")->assertNotFound();
+        $this->assertCount(0, Storage::disk('local')->allFiles('goal-photos'));
+
+        // Deleting the goal takes its photo with it.
+        $this->postJson("/api/v1/goals/{$goal->id}/photo", ['photo' => UploadedFile::fake()->image('again.png', 300, 300)])->assertOk();
+        $this->deleteJson("/api/v1/goals/{$goal->id}")->assertNoContent();
+        $this->assertCount(0, Storage::disk('local')->allFiles('goal-photos'));
+    }
+
     public function test_past_talk_answers_stay_private_unless_you_answered_too(): void
     {
         $this->seed(ConversationPromptSeeder::class);

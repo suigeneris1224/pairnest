@@ -46,7 +46,6 @@ dependencies:
   shared_preferences: ^2.5.6
   image_picker: ^1.2.4
   share_plus: ^13.3.1
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -72,6 +71,18 @@ flutter:
 
   assets:
     - assets/brand/
+
+  # Phosphor Icons (MIT, see assets/fonts/phosphor/LICENSE), used via AppIcons.
+  fonts:
+    - family: PhosphorRegular
+      fonts:
+        - asset: assets/fonts/phosphor/Phosphor-Regular.ttf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/phosphor/Phosphor-Fill.ttf
+    - family: PhosphorBold
+      fonts:
+        - asset: assets/fonts/phosphor/Phosphor-Bold.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

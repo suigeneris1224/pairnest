@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/format.dart';
 import '../../core/mascot/mascot.dart';
 import '../../core/motion/motion.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/member_avatar.dart';
@@ -170,7 +171,7 @@ class _BalanceHero extends ConsumerWidget {
               foregroundColor: context.pn.isDark ? const Color(0xFF2E3D63) : context.pn.primaryDeep,
             ),
             onPressed: () => settleUp(context, ref, owes),
-            icon: const Icon(Icons.handshake_outlined, size: 20),
+            icon: const Icon(AppIcons.settle, size: 20),
             label: const Text('Settle up'),
           ),
         ],
@@ -193,7 +194,7 @@ class _WhoPaidCard extends ConsumerWidget {
 
     return SectionCard(
       title: 'Who paid this month',
-      icon: Icons.people_alt_outlined,
+      icon: AppIcons.people,
       action: 'Activity',
       onAction: () => context.go('/activity'),
       child: Column(
@@ -225,7 +226,7 @@ class _WhoPaidCard extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Row(
                   children: [
-                    Icon(Icons.account_balance_wallet_outlined, size: 16, color: memberColor(context, me.couple, m.id)),
+                    Icon(AppIcons.wallet, size: 16, color: memberColor(context, me.couple, m.id)),
                     const SizedBox(width: 8),
                     Expanded(child: Text(m.id == me.user.id ? 'You' : m.name)),
                     Text(hide ? '₱••••' : peso(m.toppedUpThisMonth), style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -264,7 +265,7 @@ class _HistoryCard extends ConsumerWidget {
 
     return SectionCard(
       title: 'Settle-up history',
-      icon: Icons.history_rounded,
+      icon: AppIcons.history,
       child: settlements.isEmpty
           ? Text('No settle-ups yet. When one of you pays the other back, record it here.', style: TextStyle(color: p.muted, height: 1.4))
           : Column(
@@ -276,7 +277,7 @@ class _HistoryCard extends ConsumerWidget {
                     onTap: () => _setMyWallet(context, ref, s),
                     child: Row(
                       children: [
-                        const PastelIcon(Icons.handshake_outlined, tone: Pastel.peach, size: 38),
+                        const PastelIcon(AppIcons.settle, tone: Pastel.peach, size: 38),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -450,7 +451,7 @@ class _SettleSheetState extends ConsumerState<_SettleSheet> {
                   _Person(owes.from, name(owes.from), memberColor(context, me.couple, owes.from.id)),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 18),
-                    child: Icon(Icons.arrow_forward_rounded, color: p.muted),
+                    child: Icon(AppIcons.arrowRight, color: p.muted),
                   ),
                   _Person(owes.to, name(owes.to), memberColor(context, me.couple, owes.to.id)),
                 ],

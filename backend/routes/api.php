@@ -10,6 +10,7 @@ use App\Http\Controllers\CoupleController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\GoalController;
+use App\Http\Controllers\GoalPhotoController;
 use App\Http\Controllers\MoodController;
 use App\Http\Controllers\MoveController;
 use App\Http\Controllers\PlanController;
@@ -59,6 +60,9 @@ Route::prefix('v1')->group(function () {
             Route::post('goals/{goal}/contributions', [GoalController::class, 'contribute']);
             Route::post('goals/{goal}/cancel', [GoalController::class, 'cancel']);
             Route::post('goals/{goal}/restore', [GoalController::class, 'restore']);
+            Route::post('goals/{goal}/photo', [GoalPhotoController::class, 'store'])->middleware('throttle:goal-photo');
+            Route::delete('goals/{goal}/photo', [GoalPhotoController::class, 'destroy']);
+            Route::get('goals/{goal}/photo', [GoalPhotoController::class, 'show'])->whereNumber('goal');
             Route::apiResource('moods', MoodController::class)->only(['index', 'store', 'destroy']);
             Route::apiResource('plans', PlanController::class)->except('show');
             Route::apiResource('bills', BillController::class)->except('show');

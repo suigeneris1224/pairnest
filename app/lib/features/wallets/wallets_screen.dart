@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
 import '../../core/motion/motion.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/bank_card.dart';
 import '../../core/widgets/categories.dart';
@@ -84,7 +85,7 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
                 'Our Wallets',
                 trailing: IconButton(
                   tooltip: 'Add wallet',
-                  icon: const Icon(Icons.add_rounded),
+                  icon: const Icon(AppIcons.add),
                   onPressed: () => openWalletEditor(context),
                 ),
               ),
@@ -303,41 +304,41 @@ class _Details extends ConsumerWidget {
             children: [
               if (wallet.isShared)
                 ActionChip(
-                  avatar: const Icon(Icons.add_card_rounded, size: 18),
+                  avatar: const Icon(AppIcons.topUp, size: 18),
                   label: const Text('Top up'),
                   onPressed: () => openMoveSheet(context, ref, to: wallet),
                 )
               else if (wallet.isCredit && (wallet.balance ?? 0) < 0)
                 ActionChip(
-                  avatar: const Icon(Icons.credit_score_rounded, size: 18),
+                  avatar: const Icon(AppIcons.payCard, size: 18),
                   label: const Text('Pay card'),
                   onPressed: () => openMoveSheet(context, ref, to: wallet, amount: -(wallet.balance!)),
                 )
               else
                 ActionChip(
-                  avatar: const Icon(Icons.swap_horiz_rounded, size: 18),
+                  avatar: const Icon(AppIcons.move, size: 18),
                   label: const Text('Move money'),
                   onPressed: () => openMoveSheet(context, ref, from: wallet),
                 ),
               if (myCash != null && !wallet.isCash && !wallet.isCredit && !wallet.isShared)
                 ActionChip(
-                  avatar: const Icon(Icons.local_atm_rounded, size: 18),
+                  avatar: const Icon(AppIcons.withdraw, size: 18),
                   label: const Text('Withdraw cash'),
                   onPressed: () => openMoveSheet(context, ref, from: wallet, to: myCash),
                 ),
               ActionChip(
-                avatar: const Icon(Icons.tune_rounded, size: 18),
+                avatar: const Icon(AppIcons.tune, size: 18),
                 label: const Text('Correct balance'),
                 onPressed: () => correctWalletBalance(context, ref, wallet),
               ),
               ActionChip(
-                avatar: const Icon(Icons.edit_outlined, size: 18),
+                avatar: const Icon(AppIcons.edit, size: 18),
                 label: const Text('Edit'),
                 onPressed: () => openWalletEditor(context, existing: wallet),
               ),
               if (!wallet.builtin)
                 ActionChip(
-                  avatar: const Icon(Icons.archive_outlined, size: 18),
+                  avatar: const Icon(AppIcons.archive, size: 18),
                   label: const Text('Remove'),
                   onPressed: () => _archive(context, ref),
                 ),
@@ -352,7 +353,7 @@ class _Details extends ConsumerWidget {
           ),
         const SizedBox(height: 14),
         SectionCard(
-          icon: Icons.receipt_long_rounded,
+          icon: AppIcons.receiptFill,
           title: 'This month',
           action: 'See all',
           onAction: () => context.go('/activity?wallet=${wallet.id}'),

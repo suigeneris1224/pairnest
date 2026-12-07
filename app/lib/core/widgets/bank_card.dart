@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 import '../format.dart';
+import '../theme/app_icons.dart';
 import 'nest_ui.dart';
 import 'wallet_brands.dart';
 
@@ -24,8 +25,8 @@ String walletHolder(Wallet w, Me me) => (w.isShared ? me.coupleNames : (w.ownerN
 
 Widget _emblem(Wallet w) {
   final icon = switch (w.kind) {
-    'ewallet' => Icons.phone_iphone_rounded,
-    'cash' => Icons.payments_rounded,
+    'ewallet' => AppIcons.phone,
+    'cash' => AppIcons.cashFill,
     _ => null,
   };
   if (icon == null) return const SizedBox.shrink();
@@ -68,7 +69,7 @@ class BankCard extends ConsumerWidget {
         emblem: wallet.kind == 'debit' || wallet.kind == 'credit' || wallet.kind == 'bank' ? null : _emblem(wallet),
         onTap: onTap,
         trailing: wallet.isShared
-            ? const _Tag('Ours', icon: Icons.favorite_rounded)
+            ? const _Tag('Ours', icon: AppIcons.heartFill)
             : (mine ? null : _Tag(wallet.ownerName.isEmpty ? 'Partner' : wallet.ownerName)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -170,7 +171,7 @@ class MiniWalletCard extends ConsumerWidget {
                               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5),
                             ),
                           ),
-                          if (wallet.isShared) const Icon(Icons.favorite_rounded, size: 12, color: Colors.white),
+                          if (wallet.isShared) const Icon(AppIcons.heartFill, size: 12, color: Colors.white),
                         ],
                       ),
                       const Spacer(),

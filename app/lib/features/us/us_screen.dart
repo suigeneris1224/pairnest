@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../core/mascot/mascot.dart';
 import '../../core/theme/palettes.dart';
@@ -67,27 +68,27 @@ class UsScreen extends ConsumerWidget {
                 child: Column(
                   children: [
                     _MenuTile(
-                      Icons.event_rounded,
+                      AppIcons.planner,
                       'Date & Life Planner',
                       'More time together',
                       Pastel.peach,
                       () => context.push('/us/planner'),
                     ),
                     _MenuTile(
-                      Icons.chat_bubble_outline_rounded,
+                      AppIcons.chat,
                       'Money Talks',
                       'Better conversations',
                       Pastel.lavender,
                       () => context.push('/us/talks'),
                     ),
                     _MenuTile(
-                      Icons.pie_chart_outline_rounded,
+                      AppIcons.budget,
                       'Budgets',
                       'Plan your month together',
                       Pastel.sage,
                       () => context.go('/home/budgets'),
                     ),
-                    _MenuTile(Icons.palette_outlined, 'Personalize', 'Theme & settings', Pastel.sky, () => context.push('/us/personalize')),
+                    _MenuTile(AppIcons.palette, 'Personalize', 'Theme & settings', Pastel.sky, () => context.push('/us/personalize')),
                   ],
                 ),
               ),
@@ -116,7 +117,7 @@ class _MenuTile extends StatelessWidget {
       leading: PastelIcon(icon, tone: tone, size: 42),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(subtitle, style: TextStyle(color: p.muted, fontSize: 12)),
-      trailing: Icon(Icons.chevron_right_rounded, color: p.muted),
+      trailing: Icon(AppIcons.chevronRight, color: p.muted),
     );
   }
 }
@@ -146,7 +147,7 @@ class InviteCode extends StatelessWidget {
         const SizedBox(width: 10),
         IconButton.filledTonal(
           tooltip: 'Copy code',
-          icon: const Icon(Icons.copy_rounded),
+          icon: const Icon(AppIcons.copy),
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: code));
             if (context.mounted) showSnack(context, 'Invite code copied');

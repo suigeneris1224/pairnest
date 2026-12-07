@@ -740,6 +740,7 @@ class Goal {
     required this.targetDate,
     required this.contributorIds,
     this.cancelledAt,
+    this.photoVersion,
   });
 
   factory Goal.fromJson(Map<String, dynamic> j) => Goal(
@@ -752,6 +753,7 @@ class Goal {
     targetDate: j['target_date'] == null ? null : DateTime.parse(j['target_date'] as String),
     contributorIds: [for (final id in (j['contributor_ids'] as List? ?? const [])) id as int],
     cancelledAt: _date(j['cancelled_at']),
+    photoVersion: (j['photo_version'] as num?)?.toInt(),
   );
 
   final int id;
@@ -765,6 +767,10 @@ class Goal {
 
   /// When the couple cancelled it; its savings were released then.
   final DateTime? cancelledAt;
+
+  /// Changes whenever the cover photo does; null when it has none and shows
+  /// its painted scene instead.
+  final int? photoVersion;
 
   bool get cancelled => cancelledAt != null;
 
@@ -780,6 +786,7 @@ class Goal {
     List<int>? contributorIds,
     DateTime? cancelledAt,
     bool restore = false,
+    int? Function()? photoVersion,
   }) => Goal(
     id: id,
     name: name ?? this.name,
@@ -790,6 +797,7 @@ class Goal {
     targetDate: targetDate ?? this.targetDate,
     contributorIds: contributorIds ?? this.contributorIds,
     cancelledAt: restore ? null : cancelledAt ?? this.cancelledAt,
+    photoVersion: photoVersion == null ? this.photoVersion : photoVersion(),
   );
 }
 

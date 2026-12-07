@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
 import '../../core/mascot/mascot.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/member_avatar.dart';
@@ -87,7 +88,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
             children: [
               Row(
                 children: [
-                  PastelIcon(Icons.payments_rounded, tone: Pastel.sky, size: 44),
+                  PastelIcon(AppIcons.cashFill, tone: Pastel.sky, size: 44),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -241,7 +242,7 @@ class PaydaysSection extends ConsumerWidget {
     final paydays = ref.watch(paydaysProvider);
     final me = ref.watch(meProvider).user.id;
     return SectionCard(
-      icon: Icons.payments_outlined,
+      icon: AppIcons.cash,
       title: 'Paydays',
       action: 'Add payday',
       onAction: () => openPaydayEditor(context),
@@ -266,7 +267,7 @@ class PaydaysSection extends ConsumerWidget {
                     alignment: Alignment.centerRight,
                     padding: const EdgeInsets.only(right: 12),
                     color: Theme.of(context).colorScheme.error.withValues(alpha: 0.12),
-                    child: Icon(Icons.delete_outline_rounded, color: Theme.of(context).colorScheme.error, semanticLabel: 'Delete'),
+                    child: Icon(AppIcons.delete, color: Theme.of(context).colorScheme.error, semanticLabel: 'Delete'),
                   ),
                   onDismissed: (_) => _delete(context, ref, payday),
                   child: PaydayRow(
@@ -275,7 +276,7 @@ class PaydaysSection extends ConsumerWidget {
                     trailing: IconButton(
                       tooltip: 'Log ${payday.title}',
                       visualDensity: VisualDensity.compact,
-                      icon: Icon(Icons.add_task_rounded, color: p.primaryDeep),
+                      icon: Icon(AppIcons.markReceived, color: p.primaryDeep),
                       onPressed: () => receivePayday(context, ref, payday),
                     ),
                   ),
@@ -434,7 +435,7 @@ class _PaydayEditorState extends ConsumerState<PaydayEditor> {
                 onTap: _pickDate,
                 borderRadius: BorderRadius.circular(14),
                 child: InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Next payday', suffixIcon: Icon(Icons.calendar_today_rounded, size: 18)),
+                  decoration: const InputDecoration(labelText: 'Next payday', suffixIcon: Icon(AppIcons.calendar, size: 18)),
                   child: Text(longDate(_next)),
                 ),
               ),

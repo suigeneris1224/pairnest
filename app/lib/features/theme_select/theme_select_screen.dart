@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../core/motion/motion.dart';
 import '../../core/mascot/mascot.dart';
@@ -121,7 +122,8 @@ class PaletteCard extends StatelessWidget {
         child: GestureDetector(
           onTap: onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+            duration: Motion.fast,
+            curve: Motion.curve,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: tint.withValues(alpha: palette.isDark ? 1 : 0.7),
@@ -136,7 +138,7 @@ class PaletteCard extends StatelessWidget {
                   children: [
                     PaletteSwatch(palette: palette),
                     const Spacer(),
-                    if (selected) Icon(Icons.check_circle_rounded, color: current.primaryDeep, size: 22),
+                    if (selected) Icon(AppIcons.checkFill, color: current.primaryDeep, size: 22),
                   ],
                 ),
                 const Spacer(),

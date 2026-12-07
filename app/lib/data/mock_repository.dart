@@ -22,6 +22,7 @@ class MockRepository implements PairnestRepository {
   static const _sam = Member(id: 2, name: 'Sam');
   OnboardingProfile _profile = const OnboardingProfile();
   final _avatars = <int, Uint8List>{};
+  final _goalPhotos = <int, Uint8List>{};
   Couple? _couple;
   int _nextId = 100;
 
@@ -321,6 +322,26 @@ class MockRepository implements PairnestRepository {
 
   @override
   Future<Uint8List?> avatar(int userId) => _delay(() => _avatars[userId]);
+
+  @override
+  Future<int?> uploadGoalPhoto(int goalId, Uint8List bytes, String filename) => _delay(() {
+    final i = _goals.indexWhere((g) => g.id == goalId);
+    if (i < 0) throw Exception('That goal no longer exists.');
+    _goalPhotos[goalId] = bytes;
+    final version = DateTime.now().millisecondsSinceEpoch;
+    _goals[i] = _goals[i].copyWith(photoVersion: () => version);
+    return version;
+  });
+
+  @override
+  Future<void> removeGoalPhoto(int goalId) => _delay(() {
+    _goalPhotos.remove(goalId);
+    final i = _goals.indexWhere((g) => g.id == goalId);
+    if (i >= 0) _goals[i] = _goals[i].copyWith(photoVersion: () => null);
+  });
+
+  @override
+  Future<Uint8List?> goalPhoto(int goalId) => _delay(() => _goalPhotos[goalId]);
 
   /// Swaps in the updated signed-in member, in the couple too.
   Me _setUser(Member user) {

@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../core/format.dart';
 import '../../core/mascot/mascot_controller.dart';
+import '../../core/motion/motion.dart';
 import '../../core/theme/palettes.dart';
+import '../../core/theme/tokens.dart';
 import '../../core/widgets/bank_card.dart';
 import '../../core/widgets/categories.dart';
 import '../../core/widgets/common.dart';
@@ -16,6 +19,15 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 
 const paymentMethods = {'cash': 'Cash', 'card': 'Card', 'gcash': 'GCash', 'maya': 'Maya', 'bank': 'Bank transfer'};
+
+/// Opens a transaction for editing; [origin] is its row's place on screen,
+/// so the editor can grow out of it.
+class TxnEditArgs {
+  const TxnEditArgs(this.txn, {this.origin});
+
+  final Txn txn;
+  final Rect? origin;
+}
 
 /// Adds a transaction, or edits [existing] when one is passed.
 class AddTransactionScreen extends ConsumerStatefulWidget {
@@ -45,6 +57,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   late bool _noWallet = _existing != null;
   bool _busy = false;
 
+  /// Bumped to shake the amount field when it can't be saved.
+  int _amountShake = 0;
+  final _amountFocus = FocusNode();
+
   static const _lastWalletKey = PrefKeys.lastWallet;
 
   bool get _isExpense => _type == 'expense';
@@ -54,6 +70,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   @override
   void dispose() {
+    _amountFocus.dispose();
     _amount.dispose();
     _title.dispose();
     super.dispose();
@@ -70,8 +87,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   }
 
   Future<void> _save() async {
+    if (_busy) return;
     final amount = double.tryParse(_amount.text.replaceAll(',', ''));
     if (amount == null || amount <= 0) {
+      setState(() => _amountShake++);
+      HapticFeedback.mediumImpact();
       showSnack(context, 'Enter an amount greater than zero.');
       return;
     }
@@ -96,11 +116,13 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     try {
       if (_editing) {
         await repo.updateTransaction(_existing!.id, draft);
+        HapticFeedback.lightImpact();
         invalidateMoney(ref);
         if (mounted) Navigator.of(context).pop();
         showSnackOn(messenger, 'Changes saved');
       } else {
         final saved = await repo.addTransaction(draft);
+        HapticFeedback.lightImpact();
         invalidateMoney(ref);
         final mascot = ref.read(mascotControllerProvider);
         if (mounted) Navigator.of(context).pop();
@@ -206,35 +228,58 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       onChanged: (i) => setState(() => _type = i == 0 ? 'expense' : 'income'),
                     ),
                     const SizedBox(height: 16),
-                    TextField(
-                      controller: _amount,
-                      autofocus: !_editing,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                      style: Theme.of(context).textTheme.headlineMedium,
-                      decoration: InputDecoration(
-                        prefixIcon: Padding(
-                          padding: const EdgeInsets.only(left: 16, right: 4),
-                          child: Text('₱', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: p.muted)),
+                    Shake(
+                      trigger: _amountShake,
+                      child: ListenableBuilder(
+                        listenable: _amountFocus,
+                        builder: (context, _) => TextField(
+                          controller: _amount,
+                          focusNode: _amountFocus,
+                          autofocus: !_editing,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                          style: Theme.of(context).textTheme.headlineMedium,
+                          decoration: InputDecoration(
+                            prefixIcon: Padding(
+                              padding: const EdgeInsets.only(left: 16, right: 4),
+                              child: AnimatedDefaultTextStyle(
+                                duration: Motion.durationOf(context, Motion.fast),
+                                style: Theme.of(context).textTheme.headlineMedium!.copyWith(
+                                  color: _amountFocus.hasFocus ? p.primaryDeep : p.muted,
+                                ),
+                                child: const Text('₱'),
+                              ),
+                            ),
+                            prefixIconConstraints: const BoxConstraints(),
+                            hintText: '0.00',
+                            fillColor: p.soft.withValues(alpha: _amountFocus.hasFocus ? 0.7 : 0.5),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(Radii.tile),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(Radii.tile),
+                              borderSide: BorderSide(color: p.primary, width: 1.5),
+                            ),
+                          ),
                         ),
-                        prefixIconConstraints: const BoxConstraints(),
-                        hintText: '0.00',
-                        fillColor: p.soft.withValues(alpha: 0.5),
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                       ),
                     ),
-                    if (_isExpense) ...[
-                      const SizedBox(height: 16),
-                      GridView(
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisExtent: 100),
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        children: [
-                          for (final c in expenseCategories)
-                            CategoryChoice(style: c, selected: c.key == _category, onTap: () => setState(() => _category = c.key)),
-                        ],
+                    _Reveal(
+                      visible: _isExpense,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: GridView(
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisExtent: 100),
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
+                            for (final c in expenseCategories)
+                              CategoryChoice(style: c, selected: c.key == _category, onTap: () => setState(() => _category = c.key)),
+                          ],
+                        ),
                       ),
-                    ],
+                    ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _title,
@@ -246,7 +291,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       onTap: _pickDate,
                       borderRadius: BorderRadius.circular(14),
                       child: InputDecorator(
-                        decoration: const InputDecoration(labelText: 'Date', suffixIcon: Icon(Icons.calendar_today_rounded, size: 18)),
+                        decoration: const InputDecoration(labelText: 'Date', suffixIcon: Icon(AppIcons.calendar, size: 18)),
                         child: Text(longDate(_date)),
                       ),
                     ),
@@ -272,7 +317,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                           for (final w in _choices(wallets))
                             ChoiceChip(
                               showCheckmark: false,
-                              avatar: BrandBadge(brandOf(w.provider), size: 22),
+                              avatar: SelectPop(
+                                selected: selectedWallet?.id == w.id,
+                                scale: 1.15,
+                                child: BrandBadge(brandOf(w.provider), size: 22),
+                              ),
                               label: Text(w.isShared ? '${w.name} · Ours' : w.name),
                               selected: selectedWallet?.id == w.id,
                               onSelected: (_) => setState(() {
@@ -295,39 +344,94 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       ),
                     ],
                     // Paid from a shared wallet: it came from the pot, not one person.
-                    if (_isExpense && partner != null && !(selectedWallet?.isShared ?? false)) ...[
-                      const SizedBox(height: 14),
-                      Text(
-                        'Paid by',
-                        style: TextStyle(color: p.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    _Reveal(
+                      visible: _isExpense && partner != null && !(selectedWallet?.isShared ?? false),
+                      child: partner == null
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    'Paid by',
+                                    style: TextStyle(color: p.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  PillTabs(
+                                    labels: ['Me', partner.name],
+                                    index: _paidBy == me.user.id ? 0 : 1,
+                                    onChanged: (i) => setState(() => _paidBy = i == 0 ? me.user.id : partner.id),
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
+                    _Reveal(
+                      visible: _isExpense,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: SwitchListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                          title: const Text('Split with partner'),
+                          subtitle: Text('Shared 50/50 · counts toward who owes whom', style: TextStyle(color: p.muted, fontSize: 12)),
+                          value: _split,
+                          onChanged: (v) {
+                            HapticFeedback.selectionClick();
+                            setState(() => _split = v);
+                          },
+                        ),
                       ),
-                      const SizedBox(height: 6),
-                      PillTabs(
-                        labels: ['Me', partner.name],
-                        index: _paidBy == me.user.id ? 0 : 1,
-                        onChanged: (i) => setState(() => _paidBy = i == 0 ? me.user.id : partner.id),
-                      ),
-                    ],
-                    if (_isExpense) ...[
-                      const SizedBox(height: 4),
-                      SwitchListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                        title: const Text('Split with partner'),
-                        subtitle: Text('Shared 50/50 · counts toward who owes whom', style: TextStyle(color: p.muted, fontSize: 12)),
-                        value: _split,
-                        onChanged: (v) => setState(() => _split = v),
-                      ),
-                    ],
+                    ),
                   ],
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),
+                // Stays full-color while saving; a spinner replaces the label.
+                child: FilledButton(
+                  onPressed: _save,
+                  child: AnimatedSwap(
+                    swapKey: _busy,
+                    duration: Motion.fast,
+                    child: _busy
+                        ? Semantics(
+                            label: 'Saving',
+                            child: SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onPrimary),
+                            ),
+                          )
+                        : const Text('Save'),
+                  ),
+                ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Grows and fades a section in or out, so switching Expense and Income
+/// (or a shared wallet hiding "Paid by") resizes the form smoothly.
+class _Reveal extends StatelessWidget {
+  const _Reveal({required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSize(
+      duration: Motion.durationOf(context, Motion.medium),
+      curve: Motion.emphasized,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwap(
+        swapKey: visible,
+        alignment: Alignment.topCenter,
+        child: visible ? child : const SizedBox(width: double.infinity),
       ),
     );
   }

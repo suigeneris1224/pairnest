@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../core/motion/motion.dart';
 import '../../core/format.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/goal_banner.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 
@@ -54,7 +56,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             children: [
               PageHeader(
                 'Date & Life Planner',
-                trailing: IconButton(tooltip: 'New plan', icon: const Icon(Icons.add_rounded), onPressed: _add),
+                trailing: IconButton(tooltip: 'New plan', icon: const Icon(AppIcons.add), onPressed: _add),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
@@ -100,10 +102,10 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             onTap: _add,
             child: Row(
               children: [
-                Icon(Icons.favorite_border_rounded, color: p.primaryDeep),
+                Icon(AppIcons.heart, color: p.primaryDeep),
                 const SizedBox(width: 12),
                 const Expanded(child: Text('Plan your next date night')),
-                Icon(Icons.add_rounded, color: p.muted),
+                Icon(AppIcons.add, color: p.muted),
               ],
             ),
           ),
@@ -152,8 +154,8 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               formatButtonVisible: false,
               titleCentered: true,
               titleTextStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-              leftChevronIcon: Icon(Icons.chevron_left_rounded, color: p.text),
-              rightChevronIcon: Icon(Icons.chevron_right_rounded, color: p.text),
+              leftChevronIcon: Icon(AppIcons.chevronLeft, color: p.text),
+              rightChevronIcon: Icon(AppIcons.chevronRight, color: p.text),
             ),
             calendarStyle: CalendarStyle(
               outsideDaysVisible: false,
@@ -217,7 +219,7 @@ class _FeaturedDate extends StatelessWidget {
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(16)),
                   alignment: Alignment.center,
                   child: when == null
-                      ? const Icon(Icons.favorite_rounded, color: Colors.white)
+                      ? const Icon(AppIcons.heartFill, color: Colors.white)
                       : Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -252,7 +254,7 @@ class _FeaturedDate extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.favorite_rounded, color: Color(0xFFFFC2B4)),
+                const Icon(AppIcons.heartFill, color: Color(0xFFFFC2B4)),
               ],
             ),
           ],
@@ -277,8 +279,8 @@ class _PlanTile extends StatelessWidget {
       child: PairnestCard(
         child: Row(
           children: [
-            // Painted thumbnail, like the photos in the dashboard design.
-            SizedBox(width: 58, child: SceneBanner(kind: plan.isDate ? 'date' : (goal?.icon ?? 'star'), height: 50, radius: 14)),
+            // The goal's photo, or a painted thumbnail until it has one.
+            SizedBox(width: 58, child: GoalBanner(goal: plan.isDate ? null : goal, kind: plan.isDate ? 'date' : null, height: 50, radius: 14)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -412,7 +414,7 @@ class _PlanEditorState extends ConsumerState<_PlanEditor> {
               borderRadius: BorderRadius.circular(14),
               onTap: _pickWhen,
               child: InputDecorator(
-                decoration: const InputDecoration(labelText: 'When', suffixIcon: Icon(Icons.event_rounded, size: 18)),
+                decoration: const InputDecoration(labelText: 'When', suffixIcon: Icon(AppIcons.planner, size: 18)),
                 child: Text(_when == null ? 'Someday' : '${longDate(_when!)} · ${timeLabel(_when!)}'),
               ),
             ),

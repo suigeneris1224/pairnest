@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../core/motion/motion.dart';
 import '../../core/format.dart';
@@ -46,16 +47,16 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                 'Budgets',
                 trailing: IconButton(
                   tooltip: 'Edit budget',
-                  icon: const Icon(Icons.edit_rounded),
+                  icon: const Icon(AppIcons.edit),
                   onPressed: budget.hasValue ? () => _edit(budget.requireValue) : null,
                 ),
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  IconButton(tooltip: 'Previous month', icon: const Icon(Icons.chevron_left_rounded), onPressed: () => _shift(-1)),
+                  IconButton(tooltip: 'Previous month', icon: const Icon(AppIcons.chevronLeft), onPressed: () => _shift(-1)),
                   Text(monthLabel(_month), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  IconButton(tooltip: 'Next month', icon: const Icon(Icons.chevron_right_rounded), onPressed: () => _shift(1)),
+                  IconButton(tooltip: 'Next month', icon: const Icon(AppIcons.chevronRight), onPressed: () => _shift(1)),
                 ],
               ),
               Expanded(
@@ -71,7 +72,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                             children: [
                               FadeSlideIn(
                                 child: SectionCard(
-                                  icon: Icons.savings_outlined,
+                                  icon: AppIcons.savings,
                                   title: 'No budget for this month yet',
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,7 +122,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                                 index: 1,
                                 child: SectionCard(
                                   title: 'Where it went',
-                                  icon: Icons.pie_chart_outline_rounded,
+                                  icon: AppIcons.budget,
                                   child: SpendingDonut(spending: _spending(ref.watch(transactionsProvider((_month, ''))).value)),
                                 ),
                               ),

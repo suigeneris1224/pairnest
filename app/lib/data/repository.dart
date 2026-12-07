@@ -74,6 +74,13 @@ abstract class PairnestRepository {
 
   Future<({Goal goal, int? transferId})> contribute(int goalId, double amount, {int? walletId});
 
+  /// A goal's cover photo, private to the couple. Returns its new version.
+  Future<int?> uploadGoalPhoto(int goalId, Uint8List bytes, String filename);
+  Future<void> removeGoalPhoto(int goalId);
+
+  /// A goal's cover photo, or null if it has none.
+  Future<Uint8List?> goalPhoto(int goalId);
+
   Future<List<Mood>> moods();
   Future<Mood> addMood({required String mood, String? note, required bool isPrivate});
 

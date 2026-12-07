@@ -1,12 +1,17 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../format.dart';
 import '../mascot/mascot.dart';
 import '../motion/motion.dart';
+import '../theme/app_icons.dart';
 import '../theme/palettes.dart';
+import '../theme/tokens.dart';
 import 'categories.dart';
 import 'common.dart';
 
@@ -89,7 +94,7 @@ class HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pn;
     final base = tint ?? (p.isDark ? const Color(0xFF2E3D63) : p.primaryDeep);
-    final radius = BorderRadius.circular(26);
+    final radius = BorderRadius.circular(Radii.hero);
     return Container(
       decoration: BoxDecoration(
         borderRadius: radius,
@@ -98,7 +103,7 @@ class HeroCard extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [Color.lerp(base, Colors.white, 0.06)!, _darken(base, 0.18)],
         ),
-        boxShadow: [BoxShadow(color: base.withValues(alpha: 0.28), blurRadius: 22, offset: const Offset(0, 10))],
+        boxShadow: Elevation.hero(base),
       ),
       child: ClipRRect(
         borderRadius: radius,
@@ -150,7 +155,7 @@ class _WatermarkPainter extends CustomPainter {
 
 /// Outlined translucent pill used on hero cards (month picker etc.).
 class HeroPill extends StatelessWidget {
-  const HeroPill({super.key, required this.label, this.icon, this.onTap, this.trailing = Icons.expand_more_rounded});
+  const HeroPill({super.key, required this.label, this.icon, this.onTap, this.trailing = AppIcons.chevronDown});
 
   final String label;
   final IconData? icon;
@@ -205,16 +210,14 @@ class HeroProgress extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(child: ColoredBox(color: Colors.white.withValues(alpha: 0.18))),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
-              duration: Motion.reduced(context) ? Duration.zero : Motion.slow * 1.5,
-              curve: Motion.curve,
-              builder: (context, v, _) => FractionallySizedBox(
+            AnimatedProgressValue(
+              value: value,
+              builder: (context, v) => FractionallySizedBox(
                 alignment: Alignment.centerLeft,
                 widthFactor: v,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: value > 1 ? const Color(0xFFFFB4A8) : const Color(0xFFE9F1E4),
+                    color: value > 1 ? NestColors.overBudgetOnHero : const Color(0xFFE9F1E4),
                     borderRadius: BorderRadius.circular(height),
                   ),
                 ),
@@ -264,8 +267,8 @@ class PastelIcon extends StatelessWidget {
   }
 }
 
-/// Square quick-action card with a pastel icon.
-class ActionTile extends StatelessWidget {
+/// Square quick-action card with a pastel icon that dips when pressed.
+class ActionTile extends StatefulWidget {
   const ActionTile({super.key, required this.icon, required this.label, required this.tone, required this.onTap});
 
   final IconData icon;
@@ -274,19 +277,43 @@ class ActionTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<ActionTile> createState() => _ActionTileState();
+}
+
+class _ActionTileState extends State<ActionTile> {
+  bool _down = false;
+
+  void _set(bool down) {
+    if (_down != down) setState(() => _down = down);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return PairnestCard(
-      onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
-      child: Column(
-        children: [
-          PastelIcon(icon, tone: tone),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(label, maxLines: 1, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
-          ),
-        ],
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: PairnestCard(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          widget.onTap();
+        },
+        padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
+        child: Column(
+          children: [
+            AnimatedScale(
+              scale: _down && !Motion.reduced(context) ? 0.88 : 1,
+              duration: Motion.fast,
+              curve: _down ? Motion.curve : Motion.spring,
+              child: PastelIcon(widget.icon, tone: widget.tone),
+            ),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(widget.label, maxLines: 1, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -360,7 +387,7 @@ class SectionCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (!compact) Text(action, style: TextStyle(color: p.muted, fontSize: 12)),
-                            Icon(Icons.chevron_right_rounded, size: 18, color: p.muted),
+                            Icon(AppIcons.chevronRight, size: 18, color: p.muted),
                           ],
                         ),
                       ),
@@ -380,14 +407,24 @@ class SectionCard extends StatelessWidget {
 // ─── Spending donut ────────────────────────────────────────────────────────
 
 /// Donut of spending per category with a legend. Shows the five largest
-/// categories and folds the rest into "Others".
-class SpendingDonut extends StatelessWidget {
+/// categories and folds the rest into "Others". Sweeps in on first show,
+/// then glides slice sizes when the spending changes.
+class SpendingDonut extends StatefulWidget {
   const SpendingDonut({super.key, required this.spending, this.hideAmounts = false});
 
   final Map<String, double> spending;
   final bool hideAmounts;
 
-  List<MapEntry<String, double>> get _slices {
+  @override
+  State<SpendingDonut> createState() => _SpendingDonutState();
+}
+
+class _SpendingDonutState extends State<SpendingDonut> {
+  /// What the chart showed before the latest change; empty on first show.
+  Map<String, double> _from = const {};
+  int _generation = 0;
+
+  static List<MapEntry<String, double>> _slicesOf(Map<String, double> spending) {
     final sorted = spending.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value.compareTo(a.value));
     if (sorted.length <= 5) return sorted;
     final rest = sorted.skip(4).fold<double>(0, (a, e) => a + e.value);
@@ -395,9 +432,19 @@ class SpendingDonut extends StatelessWidget {
   }
 
   @override
+  void didUpdateWidget(SpendingDonut old) {
+    super.didUpdateWidget(old);
+    if (!mapEquals(old.spending, widget.spending)) {
+      _from = Map.fromEntries(_slicesOf(old.spending));
+      _generation++;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.pn;
-    final slices = _slices;
+    final hideAmounts = widget.hideAmounts;
+    final slices = _slicesOf(widget.spending);
     final total = slices.fold<double>(0, (a, e) => a + e.value);
     if (total == 0) {
       return Padding(
@@ -410,12 +457,20 @@ class SpendingDonut extends StatelessWidget {
       );
     }
 
+    final to = Map.fromEntries(slices);
+    final from = _from;
+    // Slices leaving the chart shrink away after the ones that stay.
+    final keys = [...to.keys, ...from.keys.where((k) => !to.containsKey(k))];
+    final firstShow = from.isEmpty;
+    double at(String k, double t) => (from[k] ?? 0) * (1 - t) + (to[k] ?? 0) * t;
+
     final donut = SizedBox.square(
       dimension: 118,
       child: TweenAnimationBuilder<double>(
+        key: ValueKey(_generation),
         tween: Tween(begin: 0, end: 1),
-        duration: Motion.reduced(context) ? Duration.zero : Motion.slow * 1.6,
-        curve: Motion.emphasized,
+        duration: Motion.durationOf(context, firstShow ? Motion.slow * 1.6 : Motion.slow),
+        curve: firstShow ? Motion.emphasized : Motion.curve,
         builder: (context, t, _) => Stack(
           alignment: Alignment.center,
           children: [
@@ -426,10 +481,11 @@ class SpendingDonut extends StatelessWidget {
                 centerSpaceRadius: 37,
                 pieTouchData: PieTouchData(enabled: false),
                 sections: [
-                  for (final e in slices)
-                    PieChartSectionData(value: e.value * t, color: categoryStyle(e.key).color, radius: 20, showTitle: false),
-                  // The unfilled remainder sweeps away as the chart animates in.
-                  if (t < 1) PieChartSectionData(value: total * (1 - t), color: Colors.transparent, radius: 20, showTitle: false),
+                  for (final k in keys)
+                    if (at(k, t) > 0) PieChartSectionData(value: at(k, t), color: categoryStyle(k).color, radius: 20, showTitle: false),
+                  // On first show the unfilled remainder sweeps away.
+                  if (firstShow && t < 1)
+                    PieChartSectionData(value: total * (1 - t), color: Colors.transparent, radius: 20, showTitle: false),
                 ],
               ),
               duration: Duration.zero,
@@ -437,9 +493,12 @@ class SpendingDonut extends StatelessWidget {
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                hideAmounts
-                    ? Text('₱••••', style: Theme.of(context).textTheme.titleMedium)
-                    : AnimatedAmount(total, style: Theme.of(context).textTheme.titleMedium),
+                AnimatedSwap(
+                  swapKey: hideAmounts,
+                  child: hideAmounts
+                      ? Text('₱••••', style: Theme.of(context).textTheme.titleMedium)
+                      : AnimatedAmount(total, style: Theme.of(context).textTheme.titleMedium),
+                ),
                 Text('spent', style: TextStyle(color: p.muted, fontSize: 11)),
               ],
             ),
@@ -452,6 +511,7 @@ class SpendingDonut extends StatelessWidget {
       children: [
         for (final (i, e) in slices.indexed)
           FadeSlideIn(
+            key: ValueKey(e.key),
             index: i,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
@@ -469,7 +529,11 @@ class SpendingDonut extends StatelessWidget {
                       style: const TextStyle(fontSize: 12.5),
                     ),
                   ),
-                  Text(hideAmounts ? '₱••••' : peso(e.value), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  AnimatedSwap(
+                    swapKey: hideAmounts,
+                    alignment: Alignment.centerRight,
+                    child: Text(hideAmounts ? '₱••••' : peso(e.value), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  ),
                   SizedBox(
                     width: 38,
                     child: Text(
@@ -504,12 +568,14 @@ class SpendingDonut extends StatelessWidget {
 
 // ─── Painted scenes (stand-ins for photos) ─────────────────────────────────
 
-/// A soft painted landscape used where the design shows photos.
+/// A soft painted landscape used where the design shows photos, or the
+/// couple's own [photo] once they've chosen one.
 class SceneBanner extends StatelessWidget {
-  const SceneBanner({super.key, required this.kind, this.height = 90, this.radius = 16});
+  const SceneBanner({super.key, required this.kind, this.photo, this.height = 90, this.radius = 16});
 
   /// Goal icon key (`travel`, `home`, `shield`, …) or `date` for date nights.
   final String kind;
+  final Uint8List? photo;
   final double height;
   final double radius;
 
@@ -521,7 +587,12 @@ class SceneBanner extends StatelessWidget {
       child: SizedBox(
         height: height,
         width: double.infinity,
-        child: CustomPaint(painter: _ScenePainter(kind, p.primary, p.isDark)),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          child: photo == null
+              ? CustomPaint(key: ValueKey(kind), painter: _ScenePainter(kind, p.primary, p.isDark))
+              : Image.memory(photo!, key: ObjectKey(photo), fit: BoxFit.cover, width: double.infinity, height: height, gaplessPlayback: true),
+        ),
       ),
     );
   }
@@ -1078,7 +1149,7 @@ class QuoteCard extends StatelessWidget {
       '“$quote”',
       style: TextStyle(fontSize: 12.5, height: 1.4, color: p.text, fontStyle: FontStyle.italic),
     );
-    final heart = Icon(Icons.favorite_border_rounded, size: 14, color: p.primary);
+    final heart = Icon(AppIcons.heart, size: 14, color: p.primary);
     return PairnestCard(
       color: Color.lerp(p.surface, p.accent, p.isDark ? 0.05 : 0.08),
       padding: const EdgeInsets.fromLTRB(10, 12, 14, 12),
@@ -1314,9 +1385,14 @@ class WalletCard extends StatefulWidget {
     this.cardRatio = WalletCard.ratio,
     this.cardMinHeight = WalletCard.minHeight,
     this.dense = false,
+    this.sweepKey,
   });
 
   final Widget child;
+
+  /// When set, light sweeps across the card once on first show and again
+  /// whenever this value changes (e.g. fresh data). Null: no sweep.
+  final Object? sweepKey;
 
   /// Width ÷ height; Home uses a squatter card than a real one.
   final double cardRatio;
@@ -1390,7 +1466,7 @@ class _WalletCardState extends State<WalletCard> {
     final base = widget.colors?[1] ?? (p.isDark ? const Color(0xFF2E3D63) : p.primaryDeep);
     final stops = widget.colors ?? [Color.lerp(base, Colors.white, 0.14)!, base, _darken(base, 0.28)];
     final radius = BorderRadius.circular(22);
-    const soft = TextStyle(color: Color(0xDDFFFFFF), fontSize: 11.5, letterSpacing: 1.6, fontWeight: FontWeight.w600);
+    const soft = TextStyle(color: NestColors.onHeroSoft, fontSize: 11.5, letterSpacing: 1.6, fontWeight: FontWeight.w600);
 
     return GestureDetector(
       onTap: widget.onTap,
@@ -1424,6 +1500,7 @@ class _WalletCardState extends State<WalletCard> {
                     ),
                   ),
                 ),
+                if (widget.sweepKey != null) Positioned.fill(child: _SheenSweep(trigger: widget.sweepKey)),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
                   child: DefaultTextStyle.merge(
@@ -1457,7 +1534,7 @@ class _WalletCardState extends State<WalletCard> {
                                   child: const CustomPaint(painter: _ChipPainter()),
                                 ),
                                 const SizedBox(width: 10),
-                                Icon(Icons.contactless_outlined, size: widget.dense ? 19 : 22, color: Colors.white.withValues(alpha: 0.85)),
+                                Icon(AppIcons.contactless, size: widget.dense ? 19 : 22, color: Colors.white.withValues(alpha: 0.85)),
                               ],
                             ),
                         const SizedBox(height: 4),
@@ -1504,6 +1581,84 @@ class _WalletCardState extends State<WalletCard> {
       ),
     );
   }
+}
+
+/// A soft band of light that crosses the card once per [trigger].
+/// Paints nothing while idle, and never runs under reduced motion.
+class _SheenSweep extends StatefulWidget {
+  const _SheenSweep({required this.trigger});
+
+  final Object? trigger;
+
+  @override
+  State<_SheenSweep> createState() => _SheenSweepState();
+}
+
+class _SheenSweepState extends State<_SheenSweep> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+  Timer? _delay;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_delay == null && _controller.value == 0) _start(const Duration(milliseconds: 450));
+  }
+
+  @override
+  void didUpdateWidget(_SheenSweep old) {
+    super.didUpdateWidget(old);
+    if (old.trigger != widget.trigger) _start(Duration.zero);
+  }
+
+  void _start(Duration after) {
+    if (Motion.reduced(context)) return;
+    _delay?.cancel();
+    _delay = Timer(after, () {
+      if (mounted) _controller.forward(from: 0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _delay?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final t = Curves.easeInOutSine.transform(_controller.value);
+            if (t == 0 || t == 1) return const SizedBox.shrink();
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Colors.white.withValues(alpha: 0), Colors.white.withValues(alpha: 0.14), Colors.white.withValues(alpha: 0)],
+                  stops: const [0.38, 0.5, 0.62],
+                  transform: _SlideGradient(-1.2 + 2.4 * t),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _SlideGradient extends GradientTransform {
+  const _SlideGradient(this.dx);
+
+  final double dx;
+
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) => Matrix4.translationValues(bounds.width * dx, 0, 0);
 }
 
 /// The stats panel just below a [WalletCard].

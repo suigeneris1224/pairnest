@@ -2,13 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../core/motion/motion.dart';
 import '../../core/format.dart';
 import '../../core/mascot/mascot_controller.dart';
 import '../../core/theme/palettes.dart';
+import '../../core/theme/tokens.dart';
+import '../expense/add_transaction_screen.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models.dart';
 import '../../core/widgets/categories.dart';
@@ -37,6 +41,17 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   String _query = '';
   late TxnFilter _filter = widget.walletId == null ? TxnFilter.none : TxnFilter(wallets: {widget.walletId!});
   Timer? _debounce;
+
+  /// The last list shown, kept on screen (dimmed) while the next period loads.
+  List<Txn>? _lastShown;
+
+  /// -1 going back a month, 1 going forward: which way the label slides.
+  int _direction = 0;
+
+  void _shiftMonth(int by) => setState(() {
+    _direction = by;
+    _month = DateTime(_month.year, _month.month + by);
+  });
 
   @override
   void didUpdateWidget(ActivityScreen old) {
@@ -127,6 +142,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final me = ref.watch(meProvider);
     final walletNames = {for (final w in ref.watch(walletsProvider).value ?? const <Wallet>[]) w.id: w.name};
     final txns = ref.watch(_source);
+    // Remember the list on screen, to keep showing it while the next period loads.
+    if (txns case AsyncData(:final value)) _lastShown = value;
     final range = _range;
 
     return Scaffold(
@@ -136,7 +153,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         foregroundColor: p.onPrimary,
         shape: const CircleBorder(),
         tooltip: 'Add transaction',
-        child: const Icon(Icons.add_rounded),
+        child: const Icon(AppIcons.add),
       ),
       body: NestBackground(
         child: SafeArea(
@@ -153,41 +170,47 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                           ? [
                               IconButton(
                                 tooltip: 'Previous month',
-                                icon: const Icon(Icons.chevron_left_rounded),
-                                onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)),
+                                icon: const Icon(AppIcons.chevronLeft),
+                                onPressed: () => _shiftMonth(-1),
                               ),
                               Flexible(
-                                child: Text(
-                                  monthLabel(_month),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                child: ClipRect(
+                                  child: AnimatedSwap(
+                                    swapKey: _month,
+                                    direction: _direction,
+                                    child: Text(
+                                      monthLabel(_month),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
                                 ),
                               ),
                               IconButton(
                                 tooltip: 'Next month',
-                                icon: const Icon(Icons.chevron_right_rounded),
-                                onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
+                                icon: const Icon(AppIcons.chevronRight),
+                                onPressed: () => _shiftMonth(1),
                               ),
                               IconButton(
                                 tooltip: 'Pick dates',
                                 visualDensity: VisualDensity.compact,
-                                icon: const Icon(Icons.date_range_rounded),
+                                icon: const Icon(AppIcons.dateRange),
                                 onPressed: _pickRange,
                               ),
                               IconButton(
                                 tooltip: 'Monthly recap',
                                 visualDensity: VisualDensity.compact,
-                                icon: const Icon(Icons.auto_awesome_outlined),
+                                icon: const Icon(AppIcons.sparkle),
                                 onPressed: () => context.go('/home/recap?month=${monthKey(_month)}'),
                               ),
                             ]
                           : [
-                              IconButton(tooltip: 'Pick dates', icon: const Icon(Icons.date_range_rounded), onPressed: _pickRange),
+                              IconButton(tooltip: 'Pick dates', icon: const Icon(AppIcons.dateRange), onPressed: _pickRange),
                               Text(_rangeLabel(range), style: const TextStyle(fontWeight: FontWeight.w700)),
                               IconButton(
                                 tooltip: 'Back to months',
-                                icon: const Icon(Icons.close_rounded),
+                                icon: const Icon(AppIcons.close),
                                 onPressed: () => setState(() => _range = null),
                               ),
                             ],
@@ -199,7 +222,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                             onChanged: _search,
                             decoration: InputDecoration(
                               hintText: 'Search transactions',
-                              prefixIcon: Icon(Icons.search_rounded, color: p.muted),
+                              prefixIcon: Icon(AppIcons.search, color: p.muted),
                               isDense: true,
                             ),
                           ),
@@ -211,63 +234,42 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                           icon: Badge(
                             isLabelVisible: _filter.isActive,
                             label: Text('${_filter.activeCount}'),
-                            child: const Icon(Icons.tune_rounded),
+                            child: const Icon(AppIcons.tune),
                           ),
                         ),
                       ],
                     ),
-                    _ActiveFilters(
-                      filter: _filter,
-                      walletNames: walletNames,
-                      partnerName: me.partner?.name ?? 'partner',
-                      onChanged: (f) => setState(() => _filter = f),
+                    AnimatedSize(
+                      duration: Motion.durationOf(context, Motion.medium),
+                      curve: Motion.curve,
+                      alignment: Alignment.topCenter,
+                      child: _ActiveFilters(
+                        filter: _filter,
+                        walletNames: walletNames,
+                        partnerName: me.partner?.name ?? 'partner',
+                        onChanged: (f) => setState(() => _filter = f),
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: switch (txns) {
-                  AsyncData(:final value) => RefreshIndicator(
+                child: switch ((txns, _lastShown)) {
+                  (AsyncError(:final error), _) => ErrorRetry(error: error, onRetry: () => ref.invalidate(_source)),
+                  // One tree for loaded and loading: while another period loads, the last
+                  // list stays (dimmed) and keeps its state, so totals glide to the new ones.
+                  (_, final shown?) => RefreshIndicator(
                     onRefresh: () {
                       invalidateMoney(ref);
                       return ref.refresh(_source.future);
                     },
-                    child: switch (_filter.apply(value, me.user.id)) {
-                      final shown when shown.isEmpty && value.isNotEmpty => EmptyState(
-                        title: 'No matches',
-                        message: 'Nothing fits these filters.',
-                        actionLabel: 'Clear filters',
-                        onAction: () => setState(() => _filter = TxnFilter.none),
-                      ),
-                      final shown when shown.isNotEmpty => _GroupedList(
-                        shown,
-                        walletNames: walletNames,
-                        filtered: _filter.isActive || range != null || _query.isNotEmpty,
-                        // Transfers aren't editable; their goal is where they live.
-                        onEdit: (t) => t.isTransfer || t.isRelease
-                            ? context.go('/goals')
-                            : t.isMove
-                            ? context.go('/home/wallets?id=${t.toWalletId}')
-                            : context.push('/add', extra: t),
-                        onDelete: _delete,
-                      ),
-                      _ => EmptyState(
-                        title: _query.isNotEmpty
-                            ? 'No matches'
-                            : range != null
-                            ? 'Nothing in these dates'
-                            : 'No transactions this month',
-                        message: _query.isNotEmpty
-                            ? 'Nothing in ${range == null ? monthLabel(_month) : _rangeLabel(range)} matches "$_query".'
-                            : 'Log what you spend and earn, and you will both see it here.',
-                        actionLabel: _query.isEmpty ? 'Add expense' : null,
-                        onAction: _query.isEmpty ? () => context.push('/add') : null,
-                        mood: _query.isEmpty && range == null ? MascotMood.curious : MascotMood.idle,
-                      ),
-                    },
+                    child: AnimatedOpacity(
+                      opacity: txns.hasValue ? 1 : 0.45,
+                      duration: Motion.durationOf(context, Motion.fast),
+                      child: IgnorePointer(ignoring: !txns.hasValue, child: _results(shown, me.user.id, walletNames)),
+                    ),
                   ),
-                  AsyncError(:final error) => ErrorRetry(error: error, onRetry: () => ref.invalidate(_source)),
                   _ => const SkeletonList(),
                 },
               ),
@@ -277,11 +279,48 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       ),
     );
   }
+
+  Widget _results(List<Txn> value, int myId, Map<int, String> walletNames) {
+    final range = _range;
+    return switch (_filter.apply(value, myId)) {
+      final shown when shown.isEmpty && value.isNotEmpty => EmptyState(
+        title: 'No matches',
+        message: 'Nothing fits these filters.',
+        actionLabel: 'Clear filters',
+        onAction: () => setState(() => _filter = TxnFilter.none),
+      ),
+      final shown when shown.isNotEmpty => _GroupedList(
+        shown,
+        walletNames: walletNames,
+        filtered: _filter.isActive || range != null || _query.isNotEmpty,
+        // Transfers aren't editable; their goal is where they live.
+        onEdit: (t, origin) => t.isTransfer || t.isRelease
+            ? context.go('/goals')
+            : t.isMove
+            ? context.go('/home/wallets?id=${t.toWalletId}')
+            : context.push('/add', extra: TxnEditArgs(t, origin: origin)),
+        onDelete: _delete,
+      ),
+      _ => EmptyState(
+        title: _query.isNotEmpty
+            ? 'No matches'
+            : range != null
+            ? 'Nothing in these dates'
+            : 'No transactions this month',
+        message: _query.isNotEmpty
+            ? 'Nothing in ${range == null ? monthLabel(_month) : _rangeLabel(range)} matches "$_query".'
+            : 'Log what you spend and earn, and you will both see it here.',
+        actionLabel: _query.isEmpty ? 'Add expense' : null,
+        onAction: _query.isEmpty ? () => context.push('/add') : null,
+        mood: _query.isEmpty && range == null ? MascotMood.curious : MascotMood.idle,
+      ),
+    };
+  }
 }
 
 String _rangeLabel(DateTimeRange r) => '${shortDate(r.start)} – ${shortDate(r.end)}';
 
-class _GroupedList extends StatelessWidget {
+class _GroupedList extends StatefulWidget {
   const _GroupedList(this.txns, {required this.onEdit, required this.onDelete, this.filtered = false, this.walletNames = const {}});
 
   final List<Txn> txns;
@@ -289,12 +328,40 @@ class _GroupedList extends StatelessWidget {
 
   /// Showing a search, filter or custom range rather than the whole month.
   final bool filtered;
-  final ValueChanged<Txn> onEdit;
+
+  /// With the row's place on screen, for the editor to grow out of.
+  final void Function(Txn txn, Rect? origin) onEdit;
   final ValueChanged<Txn> onDelete;
+
+  @override
+  State<_GroupedList> createState() => _GroupedListState();
+}
+
+class _GroupedListState extends State<_GroupedList> {
+  /// Rows built this soon after new results arrive animate in; rows
+  /// scrolled into view later just appear, so scrolling stays calm.
+  DateTime _shownAt = DateTime.now();
+
+  @override
+  void didUpdateWidget(_GroupedList old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.txns, widget.txns)) _shownAt = DateTime.now();
+  }
+
+  bool get _entering => DateTime.now().difference(_shownAt) < const Duration(milliseconds: 500);
+
+  static Rect? _originOf(BuildContext context) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.pn;
+    final txns = widget.txns;
+    final walletNames = widget.walletNames;
+    final filtered = widget.filtered;
     final income = txns.where((t) => t.isIncome).fold<double>(0, (a, t) => a + t.amount);
     final expense = txns.where((t) => t.isExpense).fold<double>(0, (a, t) => a + t.amount);
     final byDay = <String, List<Txn>>{};
@@ -312,8 +379,8 @@ class _GroupedList extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: _HeroFigure('Money in', income, Icons.south_west_rounded)),
-                  Expanded(child: _HeroFigure('Money out', expense, Icons.north_east_rounded)),
+                  Expanded(child: _HeroFigure('Money in', income, AppIcons.moneyIn)),
+                  Expanded(child: _HeroFigure('Money out', expense, AppIcons.moneyOut)),
                 ],
               ),
               const SizedBox(height: 14),
@@ -323,7 +390,7 @@ class _GroupedList extends StatelessWidget {
                 income >= expense
                     ? '${peso(income - expense)} left over ${filtered ? 'in these results' : 'this month'}'
                     : '${peso(expense - income)} more out than in',
-                style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12.5),
+                style: const TextStyle(color: NestColors.onHeroSoft, fontSize: 12.5),
               ),
             ],
           ),
@@ -338,6 +405,8 @@ class _GroupedList extends StatelessWidget {
       ),
       for (final (i, entry) in days.indexed)
         () => Column(
+          // Keyed by day, so a new month's days enter fresh.
+          key: ValueKey(entry.key),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
@@ -349,18 +418,24 @@ class _GroupedList extends StatelessWidget {
             ),
             FadeSlideIn(
               index: i,
+              animate: _entering,
               child: PairnestCard(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Column(
                   children: [
                     for (final t in entry.value)
-                      Dismissible(
+                      _SwipeToDelete(
                         key: ValueKey('txn-${t.id}'),
                         // A release is undone by restoring its goal, not by deleting it.
-                        direction: t.isRelease ? DismissDirection.none : DismissDirection.endToStart,
-                        background: const _DeleteBackground(),
-                        onDismissed: (_) => onDelete(t),
-                        child: TxnTile(t, walletName: walletNames[t.walletId], onTap: () => onEdit(t)),
+                        enabled: !t.isRelease,
+                        onDelete: () => widget.onDelete(t),
+                        child: Builder(
+                          builder: (row) => TxnTile(
+                            t,
+                            walletName: walletNames[t.walletId],
+                            onTap: () => widget.onEdit(t, _originOf(row)),
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -387,17 +462,56 @@ class _GroupedList extends StatelessWidget {
   }
 }
 
-class _DeleteBackground extends StatelessWidget {
-  const _DeleteBackground();
+/// Swipe left to delete. The red deepens and the bin grows as you drag,
+/// with a tap of haptics once letting go would delete.
+class _SwipeToDelete extends StatefulWidget {
+  const _SwipeToDelete({required super.key, required this.enabled, required this.onDelete, required this.child});
+
+  final bool enabled;
+  final VoidCallback onDelete;
+  final Widget child;
+
+  @override
+  State<_SwipeToDelete> createState() => _SwipeToDeleteState();
+}
+
+class _SwipeToDeleteState extends State<_SwipeToDelete> {
+  final _progress = ValueNotifier<double>(0);
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final error = Theme.of(context).colorScheme.error;
-    return Container(
-      alignment: Alignment.centerRight,
-      padding: const EdgeInsets.only(right: 12),
-      color: error.withValues(alpha: 0.12),
-      child: Icon(Icons.delete_outline_rounded, color: error, semanticLabel: 'Delete'),
+    return Dismissible(
+      key: widget.key!,
+      direction: widget.enabled ? DismissDirection.endToStart : DismissDirection.none,
+      onUpdate: (d) {
+        _progress.value = d.progress;
+        if (d.reached && !d.previousReached) HapticFeedback.mediumImpact();
+      },
+      onDismissed: (_) => widget.onDelete(),
+      background: ValueListenableBuilder<double>(
+        valueListenable: _progress,
+        builder: (context, v, _) {
+          // Full strength by the time the swipe would delete (40%).
+          final t = (v / 0.4).clamp(0.0, 1.0);
+          return Container(
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.only(right: 12),
+            color: error.withValues(alpha: 0.06 + 0.16 * t),
+            child: Transform.scale(
+              scale: 0.8 + 0.35 * t,
+              child: Icon(AppIcons.delete, color: error, semanticLabel: 'Delete'),
+            ),
+          );
+        },
+      ),
+      child: widget.child,
     );
   }
 }
@@ -416,9 +530,9 @@ class _HeroFigure extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, size: 14, color: const Color(0xDDFFFFFF)),
+            Icon(icon, size: 14, color: NestColors.onHeroSoft),
             const SizedBox(width: 4),
-            Text(label, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12.5)),
+            Text(label, style: const TextStyle(color: NestColors.onHeroSoft, fontSize: 12.5)),
           ],
         ),
         const SizedBox(height: 4),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../core/motion/motion.dart';
 import '../../core/format.dart';
@@ -57,7 +58,7 @@ class MoneyTalksScreen extends ConsumerWidget {
                         AsyncData(:final value) when value.isEmpty => PairnestCard(
                           child: Row(
                             children: [
-                              const PastelIcon(Icons.forum_outlined, tone: Pastel.lavender, size: 44),
+                              const PastelIcon(AppIcons.chats, tone: Pastel.lavender, size: 44),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
