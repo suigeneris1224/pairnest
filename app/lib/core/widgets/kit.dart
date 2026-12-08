@@ -1,4 +1,7 @@
 import 'package:flutter/cupertino.dart';
+
+import '../../l10n/l10n.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -551,8 +554,7 @@ class _MonthSwitcherState extends State<MonthSwitcher> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  tooltip: 'Previous month',
-                  visualDensity: VisualDensity.compact,
+                  tooltip: context.l10n.previousMonth,
                   icon: const Icon(AppIcons.chevronLeft, size: 20),
                   onPressed: () => widget.onShift(-1),
                 ),
@@ -575,8 +577,7 @@ class _MonthSwitcherState extends State<MonthSwitcher> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Next month',
-                  visualDensity: VisualDensity.compact,
+                  tooltip: context.l10n.nextMonth,
                   icon: const Icon(AppIcons.chevronRight, size: 20),
                   onPressed: widget.canGoNext ? () => widget.onShift(1) : null,
                 ),
@@ -662,11 +663,11 @@ Future<DateTime?> _wheel(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
             child: Row(
               children: [
-                TextButton(onPressed: () => Navigator.pop(sheet), child: const Text('Cancel')),
+                TextButton(onPressed: () => Navigator.pop(sheet), child: Text(context.l10n.cancel)),
                 const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.pop(sheet, value),
-                  child: const Text('Done', style: TextStyle(fontWeight: FontWeight.w800)),
+                  child: Text(context.l10n.done, style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ],
             ),
@@ -824,7 +825,7 @@ class _CodeInputState extends State<CodeInput> {
         ),
         Align(
           alignment: Alignment.centerRight,
-          child: TextButton.icon(onPressed: _paste, icon: const Icon(AppIcons.copy, size: 16), label: const Text('Paste')),
+          child: TextButton.icon(onPressed: _paste, icon: const Icon(AppIcons.copy, size: 16), label: Text(context.l10n.paste)),
         ),
       ],
     );

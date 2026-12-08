@@ -34,7 +34,8 @@ class MainShell extends StatelessWidget {
         child: Container(
           height: 66,
           decoration: BoxDecoration(
-            color: p.surface.withValues(alpha: 0.78),
+            // Frosted, but opaque enough that labels read over any content.
+            color: p.surface.withValues(alpha: 0.92),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(color: p.border),
             boxShadow: [
@@ -88,7 +89,9 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pn;
-    final color = selected ? p.primaryDeep : p.muted;
+    // Unselected tabs sit on a frosted bar that content scrolls under, so
+    // they're darker than ordinary muted text to stay readable over it.
+    final color = selected ? p.primaryDeep : Color.lerp(p.muted, p.text, 0.5)!;
     return Semantics(
       selected: selected,
       button: true,

@@ -1,4 +1,8 @@
 import 'dart:async';
+
+import '../../l10n/l10n.dart';
+import 'text_scale.dart';
+
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -165,28 +169,37 @@ class HeroPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.08),
-      shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.45))),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[Icon(icon, size: 16, color: Colors.white), const SizedBox(width: 8)],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: TextSize.caption, fontWeight: FontWeight.w600),
-                ),
+    // A 48-tall tap area around the slimmer pill you see.
+    return InkWell(
+      customBorder: const StadiumBorder(),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Center(
+          widthFactor: 1,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.45))),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[Icon(icon, size: 16, color: Colors.white), const SizedBox(width: 8)],
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: TextSize.caption, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  if (trailing != null) ...[const SizedBox(width: 4), Icon(trailing, size: 18, color: Colors.white)],
+                ],
               ),
-              if (trailing != null) ...[const SizedBox(width: 4), Icon(trailing, size: 18, color: Colors.white)],
-            ],
+            ),
           ),
         ),
       ),
@@ -459,7 +472,7 @@ class _SpendingDonutState extends State<SpendingDonut> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Text(
-          'No spending yet this month.',
+          context.l10n.noSpendingYet,
           textAlign: TextAlign.center,
           style: TextStyle(color: p.muted),
         ),
@@ -473,48 +486,65 @@ class _SpendingDonutState extends State<SpendingDonut> {
     final firstShow = from.isEmpty;
     double at(String k, double t) => (from[k] ?? 0) * (1 - t) + (to[k] ?? 0) * t;
 
-    final donut = SizedBox.square(
-      dimension: 118,
-      child: TweenAnimationBuilder<double>(
-        key: ValueKey(_generation),
-        tween: Tween(begin: 0, end: 1),
-        duration: Motion.durationOf(context, firstShow ? Motion.slow * 1.6 : Motion.slow),
-        curve: firstShow ? Motion.emphasized : Motion.curve,
-        builder: (context, t, _) => Stack(
-          alignment: Alignment.center,
-          children: [
-            PieChart(
-              PieChartData(
-                startDegreeOffset: -90,
-                sectionsSpace: 2,
-                centerSpaceRadius: 37,
-                pieTouchData: PieTouchData(enabled: false),
-                sections: [
-                  for (final k in keys)
-                    if (at(k, t) > 0) PieChartSectionData(value: at(k, t), color: categoryStyle(k).color, radius: 20, showTitle: false),
-                  // On first show the unfilled remainder sweeps away.
-                  if (firstShow && t < 1)
-                    PieChartSectionData(value: total * (1 - t), color: Colors.transparent, radius: 20, showTitle: false),
-                ],
+    // The chart itself is pictures; give screen readers the numbers.
+    final summary = [
+      'Spending chart, ${hideAmounts ? 'amounts hidden' : spokenPeso(total)}',
+      for (final e in slices) '${categoryStyle(e.key).label} ${(e.value / total * 100).round()} percent',
+    ].join(', ');
+    final donut = Semantics(
+      label: summary,
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: 118,
+        child: TweenAnimationBuilder<double>(
+          key: ValueKey(_generation),
+          tween: Tween(begin: 0, end: 1),
+          duration: Motion.durationOf(context, firstShow ? Motion.slow * 1.6 : Motion.slow),
+          curve: firstShow ? Motion.emphasized : Motion.curve,
+          builder: (context, t, _) => Stack(
+            alignment: Alignment.center,
+            children: [
+              PieChart(
+                PieChartData(
+                  startDegreeOffset: -90,
+                  sectionsSpace: 2,
+                  centerSpaceRadius: 37,
+                  pieTouchData: PieTouchData(enabled: false),
+                  sections: [
+                    for (final k in keys)
+                      if (at(k, t) > 0) PieChartSectionData(value: at(k, t), color: categoryStyle(k).color, radius: 20, showTitle: false),
+                    // On first show the unfilled remainder sweeps away.
+                    if (firstShow && t < 1)
+                      PieChartSectionData(value: total * (1 - t), color: Colors.transparent, radius: 20, showTitle: false),
+                  ],
+                ),
+                duration: Duration.zero,
               ),
-              duration: Duration.zero,
-            ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedSwap(
-                  swapKey: hideAmounts,
-                  child: hideAmounts
-                      ? Text('₱••••', style: Theme.of(context).textTheme.titleMedium)
-                      : AnimatedAmount(total, style: Theme.of(context).textTheme.titleMedium),
+              // Fits inside the hole whatever the text size; the full
+              // figures are in the legend and the chart's label.
+              SizedBox(
+                width: 68,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedSwap(
+                        swapKey: hideAmounts,
+                        child: hideAmounts
+                            ? Text('₱••••', style: Theme.of(context).textTheme.titleMedium)
+                            : AnimatedAmount(total, style: Theme.of(context).textTheme.titleMedium),
+                      ),
+                      Text(
+                        'spent',
+                        style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                      ),
+                    ],
+                  ),
                 ),
-                Text(
-                  'spent',
-                  style: TextStyle(color: p.muted, fontSize: TextSize.caption),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -550,7 +580,7 @@ class _SpendingDonutState extends State<SpendingDonut> {
                     ),
                   ),
                   SizedBox(
-                    width: 38,
+                    width: MediaQuery.textScalerOf(context).scale(38),
                     child: Text(
                       '${(e.value / total * 100).round()}%',
                       textAlign: TextAlign.right,
@@ -566,7 +596,7 @@ class _SpendingDonutState extends State<SpendingDonut> {
 
     return LayoutBuilder(
       builder: (context, c) {
-        if (c.maxWidth < 290) return Column(children: [donut, const SizedBox(height: 12), legend(c.maxWidth < 260)]);
+        if (c.maxWidth < 290 || context.largeText) return Column(children: [donut, const SizedBox(height: 12), legend(c.maxWidth < 260)]);
         // Beside the donut the legend is narrow: drop icons and use short labels.
         final legendWidth = c.maxWidth - 118 - 12;
         return Row(
@@ -1362,7 +1392,7 @@ class SkeletonList extends StatelessWidget {
     );
 
     return Semantics(
-      label: 'Loading',
+      label: context.l10n.loading,
       child: _Shimmer(
         child: ListView(
           shrinkWrap: true,
@@ -1407,6 +1437,7 @@ class WalletCard extends StatefulWidget {
     this.corner,
     this.cardRatio = WalletCard.ratio,
     this.cardMinHeight = WalletCard.minHeight,
+    this.trailingMaxWidth = 170,
     this.dense = false,
     this.sweepKey,
   });
@@ -1420,6 +1451,9 @@ class WalletCard extends StatefulWidget {
   /// Width ÷ height; Home uses a squatter card than a real one.
   final double cardRatio;
   final double cardMinHeight;
+
+  /// The most room the top-right [trailing] gets beside the title.
+  final double trailingMaxWidth;
 
   /// Tighter spacing around the chip, for the shorter Home card.
   final bool dense;
@@ -1475,8 +1509,13 @@ class _WalletCardState extends State<WalletCard> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final height = math.max(c.maxWidth / widget.cardRatio, widget.cardMinHeight);
-        final card = SizedBox(height: height, child: _face(context));
+        // The card keeps its shape, but grows with large text so the
+        // figures on it never get cut off.
+        final height = math.max(c.maxWidth / widget.cardRatio, widget.cardMinHeight) * context.textGrowth.clamp(1.0, 2.2);
+        final card = SizedBox(
+          height: height,
+          child: CardTextScale(child: _face(context)),
+        );
         if (widget.strip == null) return card;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1550,11 +1589,14 @@ class _WalletCardState extends State<WalletCard> {
                             ),
                             if (widget.trailing != null) ...[
                               const SizedBox(width: 8),
-                              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 170), child: widget.trailing),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(maxWidth: widget.trailingMaxWidth),
+                                child: widget.trailing,
+                              ),
                             ],
                           ],
                         ),
-                        SizedBox(height: widget.dense ? 6 : 10),
+                        SizedBox(height: widget.dense ? 2 : 10),
                         widget.emblem ??
                             Row(
                               children: [
@@ -1567,7 +1609,8 @@ class _WalletCardState extends State<WalletCard> {
                                 Icon(AppIcons.contactless, size: widget.dense ? 19 : 22, color: Colors.white.withValues(alpha: 0.85)),
                               ],
                             ),
-                        const SizedBox(height: 4),
+                        // Dense cards are tight: the 48-point top row needs the room.
+                        SizedBox(height: widget.dense ? 0 : 4),
                         Expanded(child: widget.child),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.end,

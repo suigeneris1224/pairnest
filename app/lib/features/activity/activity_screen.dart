@@ -506,16 +506,25 @@ class _HeroFigure extends StatelessWidget {
           children: [
             Icon(icon, size: 14, color: NestColors.onHeroSoft),
             const SizedBox(width: 4),
-            Text(
-              label,
-              style: const TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.caption),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: NestColors.onHeroSoft, fontSize: TextSize.caption),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        AnimatedAmount(
-          value,
-          style: const TextStyle(color: Colors.white, fontSize: TextSize.headline, fontWeight: FontWeight.w800),
+        // Two figures share the card's width: shrink rather than clip.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: AnimatedAmount(
+            value,
+            style: const TextStyle(color: Colors.white, fontSize: TextSize.headline, fontWeight: FontWeight.w800),
+          ),
         ),
       ],
     );

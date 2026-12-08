@@ -77,7 +77,8 @@ class PairnestPalette extends ThemeExtension<PairnestPalette> {
 const _cream = Color(0xFFF8F2E7);
 const _paper = Color(0xFFFFFCF6);
 const _ink = Color(0xFF2D3A32);
-const _inkMuted = Color(0xFF7D857E);
+// Muted text reaches 4.5:1 (WCAG AA) on the background, cards and soft fills.
+const _inkMuted = Color(0xFF636964);
 const _line = Color(0xFFEDE5D6);
 const _peach = Color(0xFFF2A27E);
 const _sage = Color(0xFF6F9B7A);
@@ -111,7 +112,7 @@ const oceanPalette = PairnestPalette(
   background: Color(0xFFF6F4EE),
   surface: _paper,
   text: Color(0xFF26364A),
-  muted: Color(0xFF7A8594),
+  muted: Color(0xFF5E6875),
   border: Color(0xFFE6E4DC),
   birdA: Color(0xFF2F6EA8),
   birdB: Color(0xFF78AEDC),
@@ -129,7 +130,7 @@ const lavenderPalette = PairnestPalette(
   background: Color(0xFFF8F3EE),
   surface: _paper,
   text: Color(0xFF3A3047),
-  muted: Color(0xFF857D90),
+  muted: Color(0xFF6A6374),
   border: Color(0xFFEDE4E4),
   birdA: Color(0xFF6F559F),
   birdB: Color(0xFFA993D1),
@@ -147,7 +148,7 @@ const peachPalette = PairnestPalette(
   background: Color(0xFFFAF2E8),
   surface: _paper,
   text: Color(0xFF45302A),
-  muted: Color(0xFF8F7D76),
+  muted: Color(0xFF72635D),
   border: Color(0xFFF0E1D4),
   birdA: Color(0xFFD06A45),
   birdB: Color(0xFFF0A27E),

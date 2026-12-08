@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/format.dart';
+import '../../core/security/app_lock.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/nest_ui.dart';
 import '../../core/theme/palettes.dart';
@@ -166,6 +167,20 @@ class _Settings extends ConsumerWidget {
             ],
           ),
         ),
+        if (ref.watch(appLockSupportedProvider).value ?? false) ...[
+          const SizedBox(height: 16),
+          PairnestCard(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: NestSwitchRow(
+              title: 'Lock Pairnest',
+              subtitle: 'Ask for Face ID, fingerprint or your passcode when the app opens',
+              icon: AppIcons.lockFill,
+              tone: Pastel.lavender,
+              value: ref.watch(appLockEnabledProvider),
+              onChanged: (on) => ref.read(appLockEnabledProvider.notifier).set(on),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         const FieldLabel('Invite code', padding: EdgeInsets.fromLTRB(4, 0, 0, 8)),
         InviteCode(code: me.couple!.inviteCode),

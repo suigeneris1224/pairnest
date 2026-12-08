@@ -213,7 +213,14 @@ class _LineCard extends StatelessWidget {
                     Expanded(
                       child: Text(style.label, style: const TextStyle(fontWeight: FontWeight.w600)),
                     ),
-                    Text(peso(line.spent), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        peso(line.spent),
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -225,9 +232,13 @@ class _LineCard extends StatelessWidget {
                         style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                       ),
                     ),
-                    Text(
-                      line.remaining >= 0 ? '${peso(line.remaining)} left' : '${peso(-line.remaining)} over',
-                      style: TextStyle(color: line.remaining >= 0 ? p.muted : NestColors.overBudget, fontSize: TextSize.caption),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        line.remaining >= 0 ? '${peso(line.remaining)} left' : '${peso(-line.remaining)} over',
+                        textAlign: TextAlign.end,
+                        style: TextStyle(color: line.remaining >= 0 ? p.muted : NestColors.overBudget, fontSize: TextSize.caption),
+                      ),
                     ),
                   ],
                 ),

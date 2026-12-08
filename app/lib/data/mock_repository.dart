@@ -209,16 +209,19 @@ class MockRepository implements PairnestRepository {
         isPrivate: false,
         createdAt: now.subtract(const Duration(hours: 5)),
       ),
+      // Earlier days of this month only, like the seeded transactions, so
+      // last month is empty whatever today's date is.
       for (var i = 1; i <= 12; i++)
-        Mood(
-          id: 10 + i,
-          userId: i.isEven ? 1 : 2,
-          userName: i.isEven ? 'Alex' : 'Sam',
-          mood: const ['happy', 'calm', 'tired', 'happy', 'anxious', 'calm'][i % 6],
-          note: '',
-          isPrivate: false,
-          createdAt: now.subtract(Duration(days: i)),
-        ),
+        if (now.subtract(Duration(days: i)).month == now.month)
+          Mood(
+            id: 10 + i,
+            userId: i.isEven ? 1 : 2,
+            userName: i.isEven ? 'Alex' : 'Sam',
+            mood: const ['happy', 'calm', 'tired', 'happy', 'anxious', 'calm'][i % 6],
+            note: '',
+            isPrivate: false,
+            createdAt: now.subtract(Duration(days: i)),
+          ),
     ]);
 
     _plans.addAll([
@@ -929,6 +932,14 @@ class MockRepository implements PairnestRepository {
   Future<List<FeedItem>> feed() => _delay(() {
     final partner = _couple?.members.where((m) => m.id != _user.id).firstOrNull;
     if (partner == null) return const <FeedItem>[];
+    final now = DateTime.now();
+    // Noon on the day it happened, but never later than now: a future time
+    // would stay "newer" than opening the feed and keep the dot lit.
+    DateTime when(DateTime day) {
+      final noon = day.add(const Duration(hours: 12));
+      return noon.isAfter(now) ? now : noon;
+    }
+
     final items = <FeedItem>[
       for (final t in _txns.where((t) => t.userId == partner.id && !t.isTransfer))
         FeedItem(
@@ -937,7 +948,7 @@ class MockRepository implements PairnestRepository {
           title: t.isExpense ? '${partner.name} added an expense' : '${partner.name} added income',
           subtitle: t.title,
           amount: t.amount,
-          at: t.occurredOn.add(const Duration(hours: 12)),
+          at: when(t.occurredOn),
         ),
       for (final s in _settlements.where((s) => s.fromId == partner.id))
         FeedItem(

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../motion/motion.dart';
@@ -121,8 +124,9 @@ class PillTabs extends StatelessWidget {
     final p = context.pn;
     final n = labels.length;
     final duration = Motion.durationOf(context, Motion.medium);
+    // Each segment is a full 48 tall to tap; the highlight is inset
+    // inside it, so the control looks the same as a padded track.
     return Container(
-      padding: const EdgeInsets.all(Space.xs),
       decoration: BoxDecoration(
         color: p.soft.withValues(alpha: p.isDark ? 1 : 0.6),
         borderRadius: BorderRadius.circular(Radii.pill),
@@ -137,11 +141,14 @@ class PillTabs extends StatelessWidget {
               child: FractionallySizedBox(
                 widthFactor: 1 / n,
                 heightFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: p.primaryDeep,
-                    borderRadius: BorderRadius.circular(Radii.pill),
-                    boxShadow: [BoxShadow(color: p.primaryDeep.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 2))],
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.xs),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: p.primaryDeep,
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                      boxShadow: [BoxShadow(color: p.primaryDeep.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 2))],
+                    ),
                   ),
                 ),
               ),
@@ -159,18 +166,21 @@ class PillTabs extends StatelessWidget {
                       child: InkWell(
                         onTap: () => onChanged(i),
                         customBorder: const StadiumBorder(),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: Space.xs),
-                          child: Center(
-                            child: AnimatedDefaultTextStyle(
-                              duration: duration,
-                              curve: Motion.curve,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: TextSize.body,
-                                color: i == index ? p.onPrimary : p.muted,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: Space.sm),
+                            child: Center(
+                              child: AnimatedDefaultTextStyle(
+                                duration: duration,
+                                curve: Motion.curve,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: TextSize.body,
+                                  color: i == index ? p.onPrimary : p.muted,
+                                ),
+                                child: Text(labels[i], maxLines: 1, overflow: TextOverflow.ellipsis),
                               ),
-                              child: Text(labels[i], maxLines: 1, overflow: TextOverflow.ellipsis),
                             ),
                           ),
                         ),
@@ -325,7 +335,7 @@ class PageHeader extends StatelessWidget {
         children: [
           if (showBack)
             IconButton(
-              tooltip: modal ? 'Close' : 'Back',
+              tooltip: modal ? context.l10n.close : context.l10n.back,
               icon: Icon(modal ? AppIcons.close : AppIcons.back),
               // Opened via a deep link there's nothing to pop, so head home.
               onPressed: onBack ?? () => canPop ? Navigator.of(context).pop() : context.go('/home'),
@@ -359,7 +369,7 @@ class SheetTitle extends StatelessWidget {
     children: [
       Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
       IconButton(
-        tooltip: 'Close',
+        tooltip: context.l10n.close,
         visualDensity: VisualDensity.compact,
         icon: const Icon(AppIcons.close),
         onPressed: () => Navigator.of(context).pop(),
@@ -386,7 +396,7 @@ class ErrorRetry extends StatelessWidget {
             const SizedBox(height: 12),
             Text(friendlyError(error), textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            TextButton(onPressed: onRetry, child: const Text('Try again')),
+            TextButton(onPressed: onRetry, child: Text(context.l10n.tryAgain)),
           ],
         ),
       ),

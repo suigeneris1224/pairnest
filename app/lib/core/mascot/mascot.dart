@@ -440,9 +440,8 @@ class MascotPairState extends State<MascotPair> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final p = context.pn;
-    return Semantics(
-      image: true,
-      label: 'Pairnest birds',
+    // Decoration: screen readers skip it.
+    return ExcludeSemantics(
       child: SizedBox(
         width: widget.width,
         height: widget.width * 0.8,

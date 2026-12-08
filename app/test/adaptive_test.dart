@@ -124,9 +124,10 @@ void main() {
     await tester.tap(find.text('Goals').last);
     await _settle(tester);
 
-    double size() => tester.widget<DefaultTextStyle>(
-      find.ancestor(of: find.text('Our Goals'), matching: find.byType(DefaultTextStyle)).first,
-    ).style.fontSize!;
+    double size() => tester
+        .widget<DefaultTextStyle>(find.ancestor(of: find.text('Our Goals'), matching: find.byType(DefaultTextStyle)).first)
+        .style
+        .fontSize!;
     final large = size();
     await tester.drag(find.byType(ListView).first, const Offset(0, -200));
     await _settle(tester);

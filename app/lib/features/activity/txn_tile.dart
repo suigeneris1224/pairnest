@@ -73,19 +73,24 @@ class TxnTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '$sign${peso(txn.amount)}',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: amountColor),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    shortDate(txn.occurredOn),
-                    style: TextStyle(fontSize: TextSize.caption, color: p.muted),
-                  ),
-                ],
+              // Wraps under large text rather than pushing off the edge.
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '$sign${peso(txn.amount)}',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(fontWeight: FontWeight.w700, color: amountColor),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      shortDate(txn.occurredOn),
+                      textAlign: TextAlign.end,
+                      style: TextStyle(fontSize: TextSize.caption, color: p.muted),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
