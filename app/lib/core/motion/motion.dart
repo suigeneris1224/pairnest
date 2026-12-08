@@ -104,15 +104,21 @@ class _AnimatedAmountState extends State<AnimatedAmount> {
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: _from, end: widget.value),
-      duration: Motion.reduced(context) ? Duration.zero : Motion.slow * 1.5,
-      curve: Motion.curve,
-      builder: (context, v, _) => Text(
-        '${widget.prefix}${peso(v.round())}${widget.suffix}',
-        style: widget.style,
-        overflow: widget.overflow,
-        maxLines: widget.overflow == null ? null : 1,
+    // Read the final figure once, not every frame of the count-up.
+    final sign = widget.prefix == '-' ? 'minus ' : widget.prefix;
+    return Semantics(
+      label: '$sign${spokenPeso(widget.value)}${widget.suffix}',
+      excludeSemantics: true,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: _from, end: widget.value),
+        duration: Motion.reduced(context) ? Duration.zero : Motion.slow * 1.5,
+        curve: Motion.curve,
+        builder: (context, v, _) => Text(
+          '${widget.prefix}${peso(v.round())}${widget.suffix}',
+          style: widget.style,
+          overflow: widget.overflow,
+          maxLines: widget.overflow == null ? null : 1,
+        ),
       ),
     );
   }

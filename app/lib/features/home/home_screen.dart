@@ -79,8 +79,9 @@ class _Header extends ConsumerWidget {
     // Smaller perch on narrow phones so the names stay readable.
     final birds = MediaQuery.sizeOf(context).width < 380 ? 84.0 : 112.0;
 
-    return SizedBox(
-      height: 112,
+    // At least the birds' height; taller when the text is large.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 112),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -119,6 +120,7 @@ class _Header extends ConsumerWidget {
           ),
           SizedBox(
             width: birds,
+            height: 112,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -437,7 +439,7 @@ class _WalletsRow extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         SizedBox(
-          height: MiniWalletCard.size.height,
+          height: MiniWalletCard.sizeFor(context).height,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
@@ -570,7 +572,8 @@ class _SettleNudge extends ConsumerWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: () => context.go('/home/settle'),
-          child: Padding(
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
             child: Row(
               children: [
@@ -832,15 +835,38 @@ class _BalanceCard extends ConsumerWidget {
       // A little shorter than a real card, so Home shows more below it.
       cardRatio: 1.85,
       cardMinHeight: 216,
+      // The eye toggle and the month pill, each a full 48-point tap target.
+      trailingMaxWidth: 200,
       dense: true,
       sweepKey: data,
       corner: pot == null || noBudget ? null : _SharedPot(pot, hide: hide, low: b.remaining > 0 && pot < b.remaining),
       holder: me.coupleNames.toUpperCase(),
       number: (me.couple?.id ?? 0).toString().padLeft(4, '0'),
       onTap: () => context.push('/home/budgets'),
+      // Beside the month: both sit in the card's 48-tall top row.
       trailing: FittedBox(
         fit: BoxFit.scaleDown,
-        child: HeroPill(icon: AppIcons.calendar, label: monthShort(b.month), onTap: () => context.push('/home/budgets')),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Tooltip(
+              message: hide ? 'Show amounts' : 'Hide amounts',
+              child: InkResponse(
+                onTap: ref.read(hideAmountsProvider.notifier).toggle,
+                radius: 20,
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: AnimatedSwap(
+                    swapKey: hide,
+                    duration: Motion.fast,
+                    child: Icon(hide ? AppIcons.hide : AppIcons.show, size: 18, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+            HeroPill(label: monthShort(b.month), onTap: () => context.push('/home/budgets')),
+          ],
+        ),
       ),
       strip: _WalletStats(data, hide: hide),
       child: Column(
@@ -849,24 +875,12 @@ class _BalanceCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Text(
-                noBudget && pot != null ? 'In shared wallets' : 'Left to spend',
-                style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, height: 1.2),
-              ),
-              const SizedBox(width: 4),
-              Tooltip(
-                message: hide ? 'Show amounts' : 'Hide amounts',
-                child: InkResponse(
-                  onTap: ref.read(hideAmountsProvider.notifier).toggle,
-                  radius: 18,
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: AnimatedSwap(
-                      swapKey: hide,
-                      duration: Motion.fast,
-                      child: Icon(hide ? AppIcons.hide : AppIcons.show, size: 17, color: Colors.white),
-                    ),
-                  ),
+              Flexible(
+                child: Text(
+                  noBudget && pot != null ? 'In shared wallets' : 'Left to spend',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, height: 1.2),
                 ),
               ),
             ],
@@ -1031,12 +1045,16 @@ class _WalletStats extends StatelessWidget {
                 ),
               ),
             ),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: money(b.remaining.abs()), style: value),
-                  TextSpan(text: over ? ' over' : ' remaining', style: label),
-                ],
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: money(b.remaining.abs()), style: value),
+                    TextSpan(text: over ? ' over' : ' remaining', style: label),
+                  ],
+                ),
+                textAlign: TextAlign.end,
               ),
             ),
           ],
@@ -1092,18 +1110,21 @@ class _PaydayLine extends ConsumerWidget {
             ),
           ),
           if (daily != null)
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: hide ? '₱••••' : peso(daily),
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: TextSize.body, color: p.heading),
-                  ),
-                  TextSpan(
-                    text: ' a day',
-                    style: TextStyle(color: p.muted, fontSize: TextSize.caption),
-                  ),
-                ],
+            Flexible(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: hide ? '₱••••' : peso(daily),
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: TextSize.body, color: p.heading),
+                    ),
+                    TextSpan(
+                      text: ' a day',
+                      style: TextStyle(color: p.muted, fontSize: TextSize.caption),
+                    ),
+                  ],
+                ),
+                textAlign: TextAlign.end,
               ),
             ),
         ],

@@ -140,7 +140,7 @@ class CategoryChoice extends StatelessWidget {
                   color: selected ? p.primaryDeep : p.text,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
-                child: Text(style.label, maxLines: 2, textAlign: TextAlign.center),
+                child: Text(style.label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
               ),
             ],
           ),

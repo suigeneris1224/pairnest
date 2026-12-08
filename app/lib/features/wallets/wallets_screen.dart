@@ -1,4 +1,7 @@
 import 'package:flutter/gestures.dart';
+
+import '../../core/widgets/text_scale.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -135,7 +138,8 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
             )
           else ...[
             SizedBox(
-              height: WalletCard.minHeight + 26,
+              // The cards grow with large text; so does their carousel.
+              height: WalletCard.minHeight * context.textGrowth.clamp(1.0, 2.2) + 28,
               // Mouse and trackpad drags swipe too, for the web.
               child: ScrollConfiguration(
                 behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),

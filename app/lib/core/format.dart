@@ -5,6 +5,15 @@ final _pesoCents = NumberFormat.currency(locale: 'en_US', symbol: '₱', decimal
 
 String peso(num value, {bool cents = false}) => (cents ? _pesoCents : _peso).format(value);
 
+final _spoken = NumberFormat.decimalPattern('en_US');
+
+/// An amount as a screen reader should say it: "12,500 pesos",
+/// "minus 300 pesos". "₱" alone is read as "peso sign" on some phones.
+String spokenPeso(num value) {
+  final whole = value.abs().round();
+  return '${value < 0 ? 'minus ' : ''}${_spoken.format(whole)} ${whole == 1 ? 'peso' : 'pesos'}';
+}
+
 String shortDate(DateTime d) => DateFormat('MMM d').format(d);
 String longDate(DateTime d) => DateFormat('MMM d, yyyy').format(d);
 String monthLabel(DateTime d) => DateFormat('MMMM yyyy').format(d);

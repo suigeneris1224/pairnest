@@ -121,8 +121,9 @@ class PillTabs extends StatelessWidget {
     final p = context.pn;
     final n = labels.length;
     final duration = Motion.durationOf(context, Motion.medium);
+    // Each segment is a full 48 tall to tap; the highlight is inset
+    // inside it, so the control looks the same as a padded track.
     return Container(
-      padding: const EdgeInsets.all(Space.xs),
       decoration: BoxDecoration(
         color: p.soft.withValues(alpha: p.isDark ? 1 : 0.6),
         borderRadius: BorderRadius.circular(Radii.pill),
@@ -137,11 +138,14 @@ class PillTabs extends StatelessWidget {
               child: FractionallySizedBox(
                 widthFactor: 1 / n,
                 heightFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: p.primaryDeep,
-                    borderRadius: BorderRadius.circular(Radii.pill),
-                    boxShadow: [BoxShadow(color: p.primaryDeep.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 2))],
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.xs),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: p.primaryDeep,
+                      borderRadius: BorderRadius.circular(Radii.pill),
+                      boxShadow: [BoxShadow(color: p.primaryDeep.withValues(alpha: 0.25), blurRadius: 8, offset: const Offset(0, 2))],
+                    ),
                   ),
                 ),
               ),
@@ -159,18 +163,21 @@ class PillTabs extends StatelessWidget {
                       child: InkWell(
                         onTap: () => onChanged(i),
                         customBorder: const StadiumBorder(),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: Space.xs),
-                          child: Center(
-                            child: AnimatedDefaultTextStyle(
-                              duration: duration,
-                              curve: Motion.curve,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: TextSize.body,
-                                color: i == index ? p.onPrimary : p.muted,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: Space.sm),
+                            child: Center(
+                              child: AnimatedDefaultTextStyle(
+                                duration: duration,
+                                curve: Motion.curve,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: TextSize.body,
+                                  color: i == index ? p.onPrimary : p.muted,
+                                ),
+                                child: Text(labels[i], maxLines: 1, overflow: TextOverflow.ellipsis),
                               ),
-                              child: Text(labels[i], maxLines: 1, overflow: TextOverflow.ellipsis),
                             ),
                           ),
                         ),

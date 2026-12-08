@@ -402,6 +402,13 @@ class GoalArt extends StatelessWidget {
   }
 }
 
+/// "Japan Trip, 42 percent saved, 21,000 pesos of 50,000 pesos".
+String goalProgressLabel(Goal goal) {
+  final percent = (goal.ratio * 100).clamp(0, 999).round();
+  final state = goal.saved >= goal.target ? 'reached' : '$percent percent saved';
+  return '${goal.name}, $state, ${spokenPeso(goal.saved)} of ${spokenPeso(goal.target)}';
+}
+
 class _GoalCard extends ConsumerWidget {
   const _GoalCard(this.goal, {required this.onTap, required this.onOptions});
 
@@ -426,11 +433,15 @@ class _GoalCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Stack(
-            children: [
-              GoalBanner(goal: goal, height: 96),
-              Positioned(top: 8, right: 8, child: _PercentBadge(goal.ratio, reached: reached)),
-            ],
+          Semantics(
+            label: goalProgressLabel(goal),
+            excludeSemantics: true,
+            child: Stack(
+              children: [
+                GoalBanner(goal: goal, height: 96),
+                Positioned(top: 8, right: 8, child: _PercentBadge(goal.ratio, reached: reached)),
+              ],
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 12, 0, 4),
@@ -455,7 +466,6 @@ class _GoalCard extends ConsumerWidget {
                     ),
                     IconButton(
                       tooltip: 'Options for ${goal.name}',
-                      visualDensity: VisualDensity.compact,
                       icon: Icon(AppIcons.more, color: p.muted),
                       onPressed: onOptions,
                     ),

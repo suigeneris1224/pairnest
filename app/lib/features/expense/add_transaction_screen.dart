@@ -1,5 +1,7 @@
 import '../../core/pref_keys.dart';
 
+import '../../core/widgets/text_scale.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -244,7 +246,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                           children: [
                             const FieldLabel('Category'),
                             GridView(
-                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisExtent: 96),
+                              // Fewer, taller tiles when the text is large.
+                              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: context.largeText ? 3 : 4,
+                                mainAxisExtent: 72 + 24 * context.textGrowth,
+                              ),
                               shrinkWrap: true,
                               padding: EdgeInsets.zero,
                               physics: const NeverScrollableScrollPhysics(),

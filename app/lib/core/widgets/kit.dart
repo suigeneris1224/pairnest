@@ -552,7 +552,6 @@ class _MonthSwitcherState extends State<MonthSwitcher> {
               children: [
                 IconButton(
                   tooltip: 'Previous month',
-                  visualDensity: VisualDensity.compact,
                   icon: const Icon(AppIcons.chevronLeft, size: 20),
                   onPressed: () => widget.onShift(-1),
                 ),
@@ -576,7 +575,6 @@ class _MonthSwitcherState extends State<MonthSwitcher> {
                 ),
                 IconButton(
                   tooltip: 'Next month',
-                  visualDensity: VisualDensity.compact,
                   icon: const Icon(AppIcons.chevronRight, size: 20),
                   onPressed: widget.canGoNext ? () => widget.onShift(1) : null,
                 ),

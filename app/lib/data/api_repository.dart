@@ -25,9 +25,7 @@ class ApiException implements Exception {
 /// iOS: Keychain, readable after the first unlock since boot and never
 /// synced or restored to another device. Android: encrypted with a
 /// Keystore key (AES-GCM, the package default since v10).
-const secureStorage = FlutterSecureStorage(
-  iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
-);
+const secureStorage = FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device));
 
 class ApiRepository implements PairnestRepository {
   ApiRepository(String baseUrl, {FlutterSecureStorage? storage, this.onSignedOut, @visibleForTesting HttpClientAdapter? adapter})
