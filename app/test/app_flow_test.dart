@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pairnest/app.dart';
+import 'package:pairnest/core/analytics.dart';
 import 'package:pairnest/core/format.dart';
 import 'package:pairnest/core/widgets/categories.dart';
 import 'package:pairnest/core/widgets/common.dart';
@@ -23,6 +24,13 @@ import 'package:pairnest/data/payday_schedule.dart';
 import 'package:pairnest/data/providers.dart';
 import 'package:pairnest/router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _RecordingAnalytics implements Analytics {
+  final events = <AnalyticsEvent>[];
+
+  @override
+  void log(AnalyticsEvent event) => events.add(event);
+}
 
 Future<ProviderContainer> _pumpApp(
   WidgetTester tester,
@@ -555,7 +563,13 @@ void main() {
   });
 
   testWidgets('joining a partner: only a name and the code, then their nest', (tester) async {
-    await _pumpApp(tester, {}, repo: MockRepository(latency: Duration.zero, seed: false));
+    final analytics = _RecordingAnalytics();
+    await _pumpApp(
+      tester,
+      {},
+      repo: MockRepository(latency: Duration.zero, seed: false),
+      overrides: [analyticsProvider.overrideWithValue(analytics)],
+    );
 
     await tester.tap(find.text('I have an invite code'));
     await _settle(tester);
@@ -585,6 +599,7 @@ void main() {
     await tester.tap(find.text('Go to our nest'));
     await _settle(tester);
     expect(find.text('Left to spend'), findsOneWidget);
+    expect(analytics.events, [AnalyticsEvent.partnerJoined, AnalyticsEvent.onboardingComplete]);
   });
 
   testWidgets('a recovery key not yet confirmed comes back after the app restarts', (tester) async {

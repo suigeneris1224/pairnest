@@ -1,0 +1,149 @@
+{
+  "@@locale": "en",
+  "back": "Back",
+  "close": "Close",
+  "cancel": "Cancel",
+  "done": "Done",
+  "tryAgain": "Try again",
+  "paste": "Paste",
+  "inviteCode": "Invite code",
+  "previousMonth": "Previous month",
+  "nextMonth": "Next month",
+  "somethingWentWrong": "Something went wrong. Try again.",
+  "viewAll": "View All",
+  "noSpendingYet": "No spending yet this month.",
+  "loading": "Loading",
+  "undo": "Undo",
+  "save": "Save",
+  "delete": "Delete",
+  "expense": "Expense",
+  "income": "Income",
+  "addExpense": "Add Expense",
+  "addIncome": "Add Income",
+  "editExpense": "Edit Expense",
+  "editIncome": "Edit Income",
+  "expenseSaved": "Expense saved",
+  "incomeSaved": "Income saved",
+  "changesSaved": "Changes saved",
+  "enterAmount": "Enter an amount greater than zero.",
+  "category": "Category",
+  "title": "Title",
+  "whatWasItFor": "What was it for?",
+  "salaryExample": "e.g. Salary",
+  "when": "When",
+  "paidWith": "Paid with",
+  "receivedIn": "Received in",
+  "noWallet": "No wallet",
+  "paidBy": "Paid by",
+  "splitWithPartner": "Split with partner",
+  "splitDetail": "Shared 50/50 · counts toward who owes whom",
+  "saved": "Saved",
+  "saving": "Saving",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "otherDay": "Other day",
+  "tagline": "Better money. Happier together.",
+  "notifications": "Notifications",
+  "nothingNewFromPartner": "Nothing new from your partner.",
+  "nothingNewInvite": "Nothing new yet. Invite your partner from the Us tab!",
+  "dismissRecap": "Dismiss recap",
+  "addYourWallets": "Add your wallets",
+  "wallets": "Wallets",
+  "seeAll": "See all",
+  "addWallet": "Add wallet",
+  "logIt": "Log it",
+  "markPaid": "Mark paid",
+  "settleUp": "Settle up",
+  "transfer": "Transfer",
+  "more": "More",
+  "moreForYouTwo": "More for you two",
+  "budgetsAndBills": "Budgets & Bills",
+  "monthlyRecap": "Monthly recap",
+  "moneyTalks": "Money Talks",
+  "planner": "Planner",
+  "personalize": "Personalize",
+  "showAmounts": "Show amounts",
+  "hideAmounts": "Hide amounts",
+  "inSharedWallets": "In shared wallets",
+  "leftToSpend": "Left to spend",
+  "setSharedBudget": "Set your shared budget",
+  "planThisMonth": "Plan this month together",
+  "budgetUsed": "Budget used",
+  "savingsGoals": "Savings Goals",
+  "howAreYouFeeling": "How are you feeling today?",
+  "upcoming": "Upcoming",
+  "nothingComingUp": "Nothing coming up. Plan a date or add a bill!",
+  "recapReady": "Your {month} recap is ready",
+  "@recapReady": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "paydayLog": "Payday! Log your {title}",
+  "@paydayLog": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ourGoals": "Our Goals",
+  "newGoal": "New goal",
+  "editGoal": "Edit goal",
+  "createGoal": "Create goal",
+  "saveChanges": "Save changes",
+  "dreamTogether": "Dream something together",
+  "addAGoal": "Add a goal",
+  "noGoalsInProgress": "No goals in progress. Start a new one, or restore one below.",
+  "restore": "Restore",
+  "savedTogether": "Saved together",
+  "startNewGoal": "Start a new goal",
+  "goalNeedsNameAndTarget": "Give your goal a name and a target amount.",
+  "pickALook": "Pick a look",
+  "goalName": "Goal name",
+  "goalNameExample": "e.g. Japan Trip",
+  "descriptionOptional": "Description (optional)",
+  "descriptionExample": "e.g. Travel & Experience",
+  "target": "Target",
+  "reachItBy": "Reach it by",
+  "noDate": "No date",
+  "inSixMonths": "In 6 months",
+  "inAYear": "In a year",
+  "pickADate": "Pick a date",
+  "keepGoal": "Keep goal",
+  "cancelGoal": "Cancel goal",
+  "coverPhoto": "Cover photo",
+  "choosePhoto": "Choose photo",
+  "takePhoto": "Take photo",
+  "removePhoto": "Remove photo",
+  "photoRemoved": "Photo removed",
+  "coverPhotoUpdated": "Cover photo updated",
+  "reachedNicelyDone": "Reached! Nicely done, you two",
+  "cancelGoalTitle": "Cancel {name}?",
+  "@cancelGoalTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "optionsFor": "Options for {name}",
+  "@optionsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelledGoals": "Cancelled goals ({count})",
+  "@cancelledGoals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settleUpAction": "Settle Up"
+}

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../core/analytics.dart';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -125,7 +127,10 @@ class SessionNotifier extends AsyncNotifier<Me?> {
 
   Future<void> createNest() => _run(() => _repo.createNest(ref.read(themeProvider).id));
 
-  Future<void> joinNest(String code) => _run(() => _repo.joinNest(code));
+  Future<void> joinNest(String code) async {
+    await _run(() => _repo.joinNest(code));
+    ref.read(funnelProvider).reached(AnalyticsEvent.partnerJoined);
+  }
 
   Future<void> logout() async {
     await _repo.logout();

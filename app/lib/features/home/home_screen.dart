@@ -1,5 +1,7 @@
 import '../../core/pref_keys.dart';
 
+import '../../l10n/l10n.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -111,7 +113,7 @@ class _Header extends ConsumerWidget {
                   ],
                 ),
                 Text(
-                  'Better money. Happier together.',
+                  context.l10n.tagline,
                   maxLines: 2,
                   style: TextStyle(color: p.muted, fontSize: TextSize.caption),
                 ),
@@ -145,7 +147,7 @@ class _Header extends ConsumerWidget {
                   top: -4,
                   right: -8,
                   child: IconButton(
-                    tooltip: 'Notifications',
+                    tooltip: context.l10n.notifications,
                     onPressed: () => _openFeed(context, ref),
                     icon: Badge(
                       isLabelVisible: unseen,
@@ -189,7 +191,7 @@ class _FeedSheet extends ConsumerWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text('Notifications', style: Theme.of(context).textTheme.titleLarge),
+            child: Text(context.l10n.notifications, style: Theme.of(context).textTheme.titleLarge),
           ),
           if (due.isNotEmpty) ...[
             Padding(
@@ -210,7 +212,7 @@ class _FeedSheet extends ConsumerWidget {
               AsyncData(:final value) when value.isEmpty => Padding(
                 padding: const EdgeInsets.all(32),
                 child: Text(
-                  due.isNotEmpty ? 'Nothing new from your partner.' : 'Nothing new yet. Invite your partner from the Us tab!',
+                  due.isNotEmpty ? context.l10n.nothingNewFromPartner : context.l10n.nothingNewInvite,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: p.muted),
                 ),
@@ -300,7 +302,7 @@ class _RecapNudgeState extends ConsumerState<_RecapNudge> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Your ${monthLabel(last).split(' ').first} recap is ready',
+                    context.l10n.recapReady(monthLabel(last).split(' ').first),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: TextSize.body, color: tone.foreground(p)),
@@ -308,7 +310,7 @@ class _RecapNudgeState extends ConsumerState<_RecapNudge> {
                 ),
                 Icon(AppIcons.chevronRight, size: 18, color: tone.foreground(p)),
                 IconButton(
-                  tooltip: 'Dismiss recap',
+                  tooltip: context.l10n.dismissRecap,
                   visualDensity: VisualDensity.compact,
                   icon: Icon(AppIcons.close, size: 18, color: tone.foreground(p)),
                   onPressed: () {
@@ -407,7 +409,7 @@ class _WalletsRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Add your wallets',
+                        context.l10n.addYourWallets,
                         style: TextStyle(fontWeight: FontWeight.w700, color: p.heading),
                       ),
                       Text(
@@ -429,11 +431,11 @@ class _WalletsRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Wallets', style: Theme.of(context).textTheme.titleMedium)),
+            Expanded(child: Text(context.l10n.wallets, style: Theme.of(context).textTheme.titleMedium)),
             TextButton(
               style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: p.muted),
               onPressed: () => context.go('/home/wallets'),
-              child: const Text('See all'),
+              child: Text(context.l10n.seeAll),
             ),
           ],
         ),
@@ -448,7 +450,7 @@ class _WalletsRow extends StatelessWidget {
             itemBuilder: (_, i) => i < wallets.length
                 ? MiniWalletCard(wallets[i], onTap: () => context.go('/home/wallets?id=${wallets[i].id}'))
                 : Tooltip(
-                    message: 'Add wallet',
+                    message: context.l10n.addWallet,
                     child: InkWell(
                       onTap: () => context.go('/home/wallets'),
                       borderRadius: BorderRadius.circular(14),
@@ -501,7 +503,7 @@ class _PaydayReminder extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Payday! Log your ${payday.title}',
+                          context.l10n.paydayLog(payday.title),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontWeight: FontWeight.w700, fontSize: TextSize.body, color: tone.foreground(p)),
@@ -520,7 +522,7 @@ class _PaydayReminder extends ConsumerWidget {
                   TextButton(
                     style: TextButton.styleFrom(visualDensity: VisualDensity.compact, foregroundColor: tone.foreground(p)),
                     onPressed: () => receivePayday(context, ref, payday),
-                    child: const Text('Log it'),
+                    child: Text(context.l10n.logIt),
                   ),
                 ],
               ),
@@ -548,7 +550,7 @@ class _ReminderRow extends ConsumerWidget {
     trailing: TextButton(
       style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
       onPressed: () => payBill(context, ref, bill),
-      child: const Text('Mark paid'),
+      child: Text(context.l10n.markPaid),
     ),
   );
 }
@@ -648,9 +650,9 @@ class _DashboardBody extends ConsumerWidget {
             children: [
               for (final (i, tile) in [
                 ActionTile(icon: AppIcons.wallet, label: 'Add Expense', tone: Pastel.sage, onTap: () => context.push('/add')),
-                ActionTile(icon: AppIcons.move, label: 'Transfer', tone: Pastel.sky, onTap: () => openTransfer(context, ref)),
+                ActionTile(icon: AppIcons.move, label: context.l10n.transfer, tone: Pastel.sky, onTap: () => openTransfer(context, ref)),
                 ActionTile(icon: AppIcons.goalsFill, label: 'Set Goal', tone: Pastel.lavender, onTap: () => context.go('/goals?new=1')),
-                ActionTile(icon: AppIcons.more, label: 'More', tone: Pastel.peach, onTap: () => _showMore(context)),
+                ActionTile(icon: AppIcons.more, label: context.l10n.more, tone: Pastel.peach, onTap: () => _showMore(context)),
               ].indexed) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: tile)],
             ],
           ),
@@ -692,16 +694,16 @@ class _DashboardBody extends ConsumerWidget {
   Future<void> _showMore(BuildContext context) async {
     final route = await showActionSheet<String>(
       context,
-      title: 'More for you two',
+      title: context.l10n.moreForYouTwo,
       grid: true,
-      actions: const [
-        SheetAction('/home/budgets', icon: AppIcons.budget, label: 'Budgets & Bills', tone: Pastel.sage),
-        SheetAction('/home/settle', icon: AppIcons.settle, label: 'Settle Up', tone: Pastel.peach),
-        SheetAction('/home/wallets', icon: AppIcons.wallet, label: 'Wallets', tone: Pastel.sky),
-        SheetAction('/home/recap', icon: AppIcons.sparkle, label: 'Monthly recap', tone: Pastel.lavender),
-        SheetAction('/us/talks', icon: AppIcons.chat, label: 'Money Talks', tone: Pastel.lavender),
-        SheetAction('/us/planner', icon: AppIcons.planner, label: 'Planner', tone: Pastel.peach),
-        SheetAction('/us/personalize', icon: AppIcons.palette, label: 'Personalize', tone: Pastel.sky),
+      actions: [
+        SheetAction('/home/budgets', icon: AppIcons.budget, label: context.l10n.budgetsAndBills, tone: Pastel.sage),
+        SheetAction('/home/settle', icon: AppIcons.settle, label: context.l10n.settleUpAction, tone: Pastel.peach),
+        SheetAction('/home/wallets', icon: AppIcons.wallet, label: context.l10n.wallets, tone: Pastel.sky),
+        SheetAction('/home/recap', icon: AppIcons.sparkle, label: context.l10n.monthlyRecap, tone: Pastel.lavender),
+        SheetAction('/us/talks', icon: AppIcons.chat, label: context.l10n.moneyTalks, tone: Pastel.lavender),
+        SheetAction('/us/planner', icon: AppIcons.planner, label: context.l10n.planner, tone: Pastel.peach),
+        SheetAction('/us/personalize', icon: AppIcons.palette, label: context.l10n.personalize, tone: Pastel.sky),
       ],
     );
     if (route != null && context.mounted) context.go(route);
@@ -850,7 +852,7 @@ class _BalanceCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Tooltip(
-              message: hide ? 'Show amounts' : 'Hide amounts',
+              message: hide ? context.l10n.showAmounts : context.l10n.hideAmounts,
               child: InkResponse(
                 onTap: ref.read(hideAmountsProvider.notifier).toggle,
                 radius: 20,
@@ -877,7 +879,7 @@ class _BalanceCard extends ConsumerWidget {
             children: [
               Flexible(
                 child: Text(
-                  noBudget && pot != null ? 'In shared wallets' : 'Left to spend',
+                  noBudget && pot != null ? context.l10n.inSharedWallets : context.l10n.leftToSpend,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: TextSize.body, fontWeight: FontWeight.w600, height: 1.2),
@@ -897,7 +899,7 @@ class _BalanceCard extends ConsumerWidget {
             ),
             const Text('Set your shared budget ›', style: soft),
           ] else if (noBudget) ...[
-            Text('Set your shared budget', style: big?.copyWith(fontSize: TextSize.headline)),
+            Text(context.l10n.setSharedBudget, style: big?.copyWith(fontSize: TextSize.headline)),
           ] else ...[
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -1011,7 +1013,7 @@ class _WalletStats extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Plan this month together',
+                context.l10n.planThisMonth,
                 style: TextStyle(fontWeight: FontWeight.w600, color: p.heading),
               ),
             ),
@@ -1026,7 +1028,7 @@ class _WalletStats extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text('Budget used', style: label)),
+            Expanded(child: Text(context.l10n.budgetUsed, style: label)),
             Text('${(b.ratio * 100).round()}%', style: value.copyWith(color: over ? Theme.of(context).colorScheme.error : p.heading)),
           ],
         ),
@@ -1144,7 +1146,7 @@ class _GoalsPeek extends ConsumerWidget {
 
     return SectionCard(
       icon: AppIcons.goalsFill,
-      title: 'Savings Goals',
+      title: context.l10n.savingsGoals,
       onAction: () => context.go('/goals'),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: goals == null
@@ -1209,9 +1211,9 @@ class _FeelsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'How are you feeling today?',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: TextSize.body),
+          Text(
+            context.l10n.howAreYouFeeling,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: TextSize.body),
           ),
           const SizedBox(height: 12),
           Row(
@@ -1295,13 +1297,13 @@ class _UpcomingCard extends ConsumerWidget {
 
     return SectionCard(
       icon: AppIcons.calendarMonth,
-      title: 'Upcoming',
+      title: context.l10n.upcoming,
       action: bills.isEmpty ? 'Calendar' : 'Bills',
       onAction: () => context.go(bills.isEmpty ? '/us/planner' : '/home/budgets'),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: shown.isEmpty
           ? Text(
-              'Nothing coming up. Plan a date or add a bill!',
+              context.l10n.nothingComingUp,
               style: TextStyle(color: p.muted, fontSize: TextSize.caption),
             )
           : Column(

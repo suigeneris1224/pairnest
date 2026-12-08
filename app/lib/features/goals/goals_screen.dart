@@ -1,4 +1,8 @@
 import 'package:flutter/foundation.dart';
+
+import '../../l10n/l10n.dart';
+import '../../core/analytics.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -58,16 +62,17 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
   Future<void> _cancel(Goal goal) async {
     final ok = await confirmDialog(
       context,
-      title: 'Cancel ${goal.name}?',
+      title: context.l10n.cancelGoalTitle(goal.name),
       message: goal.saved > 0
           ? 'The ${peso(goal.saved)} you saved will be released back to you. You can restore this goal anytime.'
           : 'It will move to Cancelled goals. You can restore it anytime.',
-      keepLabel: 'Keep goal',
-      confirmLabel: 'Cancel goal',
+      keepLabel: context.l10n.keepGoal,
+      confirmLabel: context.l10n.cancelGoal,
     );
     if (!ok || !mounted) return;
     final repo = ref.read(repositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final container = ProviderScope.containerOf(context, listen: false);
     try {
       await repo.cancelGoal(goal.id);
@@ -75,7 +80,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
       showSnackOn(
         messenger,
         '${goal.name} cancelled',
-        actionLabel: 'Undo',
+        actionLabel: l10n.undo,
         onAction: () => repo
             .restoreGoal(goal.id)
             .then((_) => invalidateMoneyIn(container), onError: (Object e) => showSnackOn(messenger, friendlyError(e))),
@@ -93,9 +98,9 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
       title: 'Cover photo for ${goal.name}',
       footer: 'Only you and $partner can see it. Location data is removed.',
       actions: [
-        const SheetAction('gallery', icon: AppIcons.photos, label: 'Choose photo', tone: Pastel.sky),
-        if (!kIsWeb) const SheetAction('camera', icon: AppIcons.camera, label: 'Take photo', tone: Pastel.lavender),
-        if (goal.photoVersion != null) const SheetAction('remove', icon: AppIcons.delete, label: 'Remove photo', destructive: true),
+        SheetAction('gallery', icon: AppIcons.photos, label: context.l10n.choosePhoto, tone: Pastel.sky),
+        if (!kIsWeb) SheetAction('camera', icon: AppIcons.camera, label: context.l10n.takePhoto, tone: Pastel.lavender),
+        if (goal.photoVersion != null) SheetAction('remove', icon: AppIcons.delete, label: context.l10n.removePhoto, destructive: true),
       ],
     );
     if (choice == null || !mounted) return;
@@ -104,12 +109,12 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
     try {
       if (choice == 'remove') {
         await repo.removeGoalPhoto(goal.id);
-        if (mounted) showSnack(context, 'Photo removed');
+        if (mounted) showSnack(context, context.l10n.photoRemoved);
       } else {
         final bytes = await ref.read(photoPickerProvider)(choice == 'camera' ? ImageSource.camera : ImageSource.gallery);
         if (bytes == null || !mounted) return;
         await repo.uploadGoalPhoto(goal.id, bytes, 'photo.jpg');
-        if (mounted) showSnack(context, 'Cover photo updated');
+        if (mounted) showSnack(context, context.l10n.coverPhotoUpdated);
       }
       ref.invalidate(goalsProvider);
       ref.invalidate(plansProvider);
@@ -127,17 +132,17 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
         SheetAction(
           () => _openSheet(_GoalEditor(existing: goal)),
           icon: AppIcons.edit,
-          label: 'Edit goal',
+          label: context.l10n.editGoal,
           tone: Pastel.sky,
         ),
         SheetAction(
           () => _changePhoto(goal),
           icon: AppIcons.photos,
-          label: 'Cover photo',
+          label: context.l10n.coverPhoto,
           subtitle: goal.photoVersion == null ? 'Add a photo of what you are saving for' : 'Change or remove it',
           tone: Pastel.lavender,
         ),
-        SheetAction(() => _cancel(goal), icon: AppIcons.cancel, label: 'Cancel goal', destructive: true),
+        SheetAction(() => _cancel(goal), icon: AppIcons.cancel, label: context.l10n.cancelGoal, destructive: true),
       ],
     );
     if (mounted) action?.call();
@@ -172,9 +177,13 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
           child: Column(
             children: [
               PageHeader(
-                'Our Goals',
+                context.l10n.ourGoals,
                 showBack: false,
-                trailing: IconButton(tooltip: 'New goal', icon: const Icon(AppIcons.add), onPressed: () => _openSheet(const _GoalEditor())),
+                trailing: IconButton(
+                  tooltip: context.l10n.newGoal,
+                  icon: const Icon(AppIcons.add),
+                  onPressed: () => _openSheet(const _GoalEditor()),
+                ),
               ),
               Expanded(
                 child: switch (goals) {
@@ -183,9 +192,9 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                         ? RefreshIndicator.adaptive(
                             onRefresh: () => ref.refresh(goalsProvider.future),
                             child: EmptyState(
-                              title: 'Dream something together',
+                              title: context.l10n.dreamTogether,
                               message: 'A trip, a home, a rainy-day fund. Start a goal and save for it side by side.',
-                              actionLabel: 'Add a goal',
+                              actionLabel: context.l10n.addAGoal,
                               onAction: () => _openSheet(const _GoalEditor()),
                             ),
                           )
@@ -199,10 +208,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
                                   const SizedBox(height: 16),
                                 ] else
                                   PairnestCard(
-                                    child: Text(
-                                      'No goals in progress. Start a new one, or restore one below.',
-                                      style: TextStyle(color: context.pn.muted, height: 1.4),
-                                    ),
+                                    child: Text(context.l10n.noGoalsInProgress, style: TextStyle(color: context.pn.muted, height: 1.4)),
                                   ),
                                 for (final (i, goal) in active.indexed) ...[
                                   FadeSlideIn(
@@ -267,7 +273,7 @@ class _CancelledGoalsState extends State<_CancelledGoals> {
                   Icon(AppIcons.archive, size: 20, color: p.muted),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text('Cancelled goals (${widget.goals.length})', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    child: Text(context.l10n.cancelledGoals(widget.goals.length), style: const TextStyle(fontWeight: FontWeight.w600)),
                   ),
                   AnimatedRotation(
                     turns: _open ? 0.5 : 0,
@@ -311,7 +317,7 @@ class _CancelledGoalsState extends State<_CancelledGoals> {
                                   ],
                                 ),
                               ),
-                              TextButton(onPressed: () => widget.onRestore(g), child: const Text('Restore')),
+                              TextButton(onPressed: () => widget.onRestore(g), child: Text(context.l10n.restore)),
                             ],
                           ),
                         ),
@@ -344,9 +350,9 @@ class _SavedTogether extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Saved together',
+                  context.l10n.savedTogether,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: TextSize.title, fontWeight: FontWeight.w600),
@@ -465,7 +471,7 @@ class _GoalCard extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Options for ${goal.name}',
+                      tooltip: context.l10n.optionsFor(goal.name),
                       icon: Icon(AppIcons.more, color: p.muted),
                       onPressed: onOptions,
                     ),
@@ -610,7 +616,7 @@ class _NewGoalCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Start a new goal',
+                        context.l10n.startNewGoal,
                         style: TextStyle(fontWeight: FontWeight.w800, color: p.heading),
                       ),
                       Text(
@@ -660,7 +666,7 @@ class _GoalEditorState extends ConsumerState<_GoalEditor> {
   Future<void> _save() async {
     final target = AmountFormatter.parse(_target.text) ?? 0;
     if (_name.text.trim().isEmpty || target <= 0) {
-      showSnack(context, 'Give your goal a name and a target amount.');
+      showSnack(context, context.l10n.goalNeedsNameAndTarget);
       return;
     }
     setState(() => _busy = true);
@@ -669,6 +675,7 @@ class _GoalEditorState extends ConsumerState<_GoalEditor> {
       final existing = _existing;
       if (existing == null) {
         await repo.addGoal(name: _name.text.trim(), subtitle: _subtitle.text.trim(), icon: _icon, target: target, targetDate: _date);
+        ref.read(funnelProvider).reached(AnalyticsEvent.firstGoal);
       } else {
         await repo.updateGoal(
           existing.id,
@@ -707,10 +714,13 @@ class _GoalEditorState extends ConsumerState<_GoalEditor> {
     final inYear = DateTime(now.year + 1, now.month, now.day);
     final custom = _date != null && !DateUtils.isSameDay(_date, inSix) && !DateUtils.isSameDay(_date, inYear);
     return SheetScaffold(
-      title: _existing == null ? 'New goal' : 'Edit goal',
-      action: FilledButton(onPressed: _busy ? null : _save, child: Text(_existing == null ? 'Create goal' : 'Save changes')),
+      title: _existing == null ? context.l10n.newGoal : context.l10n.editGoal,
+      action: FilledButton(
+        onPressed: _busy ? null : _save,
+        child: Text(_existing == null ? context.l10n.createGoal : context.l10n.saveChanges),
+      ),
       children: [
-        const FieldLabel('Pick a look'),
+        FieldLabel(context.l10n.pickALook),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -748,43 +758,43 @@ class _GoalEditorState extends ConsumerState<_GoalEditor> {
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Goal name', hintText: 'e.g. Japan Trip'),
+          decoration: InputDecoration(labelText: context.l10n.goalName, hintText: context.l10n.goalNameExample),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _subtitle,
-          decoration: const InputDecoration(labelText: 'Description (optional)', hintText: 'e.g. Travel & Experience'),
+          decoration: InputDecoration(labelText: context.l10n.descriptionOptional, hintText: context.l10n.descriptionExample),
         ),
         const SizedBox(height: 16),
-        AmountInput(controller: _target, label: 'Target', size: TextSize.display),
+        AmountInput(controller: _target, label: context.l10n.target, size: TextSize.display),
         const SizedBox(height: 24),
-        const FieldLabel('Reach it by'),
+        FieldLabel(context.l10n.reachItBy),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             ChoiceChip(
               showCheckmark: false,
-              label: const Text('No date'),
+              label: Text(context.l10n.noDate),
               selected: _date == null,
               onSelected: (_) => setState(() => _date = null),
             ),
             ChoiceChip(
               showCheckmark: false,
-              label: const Text('In 6 months'),
+              label: Text(context.l10n.inSixMonths),
               selected: _date != null && DateUtils.isSameDay(_date, inSix),
               onSelected: (_) => setState(() => _date = inSix),
             ),
             ChoiceChip(
               showCheckmark: false,
-              label: const Text('In a year'),
+              label: Text(context.l10n.inAYear),
               selected: _date != null && DateUtils.isSameDay(_date, inYear),
               onSelected: (_) => setState(() => _date = inYear),
             ),
             ChoiceChip(
               showCheckmark: false,
               avatar: Icon(AppIcons.calendar, size: 18, color: custom ? p.primaryDeep : p.muted),
-              label: Text(custom ? longDate(_date!) : 'Pick a date'),
+              label: Text(custom ? longDate(_date!) : context.l10n.pickADate),
               selected: custom,
               onSelected: (_) => _pickDate(),
             ),

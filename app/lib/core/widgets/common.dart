@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
+
 import 'package:go_router/go_router.dart';
 
 import '../motion/motion.dart';
@@ -332,7 +335,7 @@ class PageHeader extends StatelessWidget {
         children: [
           if (showBack)
             IconButton(
-              tooltip: modal ? 'Close' : 'Back',
+              tooltip: modal ? context.l10n.close : context.l10n.back,
               icon: Icon(modal ? AppIcons.close : AppIcons.back),
               // Opened via a deep link there's nothing to pop, so head home.
               onPressed: onBack ?? () => canPop ? Navigator.of(context).pop() : context.go('/home'),
@@ -366,7 +369,7 @@ class SheetTitle extends StatelessWidget {
     children: [
       Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
       IconButton(
-        tooltip: 'Close',
+        tooltip: context.l10n.close,
         visualDensity: VisualDensity.compact,
         icon: const Icon(AppIcons.close),
         onPressed: () => Navigator.of(context).pop(),
@@ -393,7 +396,7 @@ class ErrorRetry extends StatelessWidget {
             const SizedBox(height: 12),
             Text(friendlyError(error), textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            TextButton(onPressed: onRetry, child: const Text('Try again')),
+            TextButton(onPressed: onRetry, child: Text(context.l10n.tryAgain)),
           ],
         ),
       ),

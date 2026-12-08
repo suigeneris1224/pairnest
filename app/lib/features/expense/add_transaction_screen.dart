@@ -1,5 +1,7 @@
 import '../../core/pref_keys.dart';
 
+import '../../l10n/l10n.dart';
+import '../../core/analytics.dart';
 import '../../core/widgets/text_scale.dart';
 
 import 'package:flutter/material.dart';
@@ -90,7 +92,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     if (amount == null || amount <= 0) {
       setState(() => _amountShake++);
       Haptics.warning();
-      showSnack(context, 'Enter an amount greater than zero.');
+      showSnack(context, context.l10n.enterAmount);
       return;
     }
     final category = _isExpense ? _category : 'income';
@@ -110,6 +112,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     if (draft.walletId != null) ref.read(prefsProvider).setInt(_lastWalletKey, draft.walletId!);
     final repo = ref.read(repositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     setState(() => _busy = true);
     try {
       if (_editing) {
@@ -117,9 +120,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         invalidateMoney(ref);
         await _celebrate();
         if (mounted) Navigator.of(context).pop();
-        showSnackOn(messenger, 'Changes saved');
+        showSnackOn(messenger, l10n.changesSaved);
       } else {
         final saved = await repo.addTransaction(draft);
+        if (_isExpense) ref.read(funnelProvider).reached(AnalyticsEvent.firstExpense);
         invalidateMoney(ref);
         final mascot = ref.read(mascotControllerProvider);
         await _celebrate();
@@ -128,8 +132,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         if (_isExpense) Future.delayed(const Duration(milliseconds: 400), () => mascot.react(MascotReaction.glance));
         showSnackOn(
           messenger,
-          '${_isExpense ? 'Expense' : 'Income'} saved',
-          actionLabel: 'Undo',
+          _isExpense ? l10n.expenseSaved : l10n.incomeSaved,
+          actionLabel: l10n.undo,
           onAction: () => _undo(() => repo.deleteTransaction(saved.id), messenger),
         );
       }
@@ -177,6 +181,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     final txn = _existing!;
     final repo = ref.read(repositoryProvider);
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     setState(() => _busy = true);
     try {
       await repo.deleteTransaction(txn.id);
@@ -185,7 +190,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       showSnackOn(
         messenger,
         '"${txn.title}" deleted',
-        actionLabel: 'Undo',
+        actionLabel: l10n.undo,
         onAction: () => _undo(() => repo.addTransaction(TxnDraft.fromTxn(txn)), messenger),
       );
     } catch (e) {
@@ -217,12 +222,17 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           child: Column(
             children: [
               PageHeader(
-                '${_editing ? 'Edit' : 'Add'} ${_isExpense ? 'Expense' : 'Income'}',
+                switch ((_editing, _isExpense)) {
+                  (true, true) => context.l10n.editExpense,
+                  (true, false) => context.l10n.editIncome,
+                  (false, true) => context.l10n.addExpense,
+                  (false, false) => context.l10n.addIncome,
+                },
                 trailing: _editing
                     ? TextButton(
                         onPressed: _busy ? null : _delete,
                         style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-                        child: const Text('Delete'),
+                        child: Text(context.l10n.delete),
                       )
                     : null,
               ),
@@ -231,7 +241,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                   children: [
                     PillTabs(
-                      labels: const ['Expense', 'Income'],
+                      labels: [context.l10n.expense, context.l10n.income],
                       index: _isExpense ? 0 : 1,
                       onChanged: (i) => setState(() => _type = i == 0 ? 'expense' : 'income'),
                     ),
@@ -244,7 +254,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const FieldLabel('Category'),
+                            FieldLabel(context.l10n.category),
                             GridView(
                               // Fewer, taller tiles when the text is large.
                               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -268,16 +278,16 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       controller: _title,
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
-                        labelText: 'Title',
-                        hintText: _isExpense ? 'What was it for?' : 'e.g. Salary',
+                        labelText: context.l10n.title,
+                        hintText: _isExpense ? context.l10n.whatWasItFor : context.l10n.salaryExample,
                         prefixIcon: Icon(AppIcons.edit, size: 20, color: p.muted),
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const FieldLabel('When'),
+                    FieldLabel(context.l10n.when),
                     _DateChoice(date: _date, onChanged: (d) => setState(() => _date = d), onPick: _pickDate),
                     const SizedBox(height: 24),
-                    FieldLabel(_isExpense ? 'Paid with' : 'Received in'),
+                    FieldLabel(_isExpense ? context.l10n.paidWith : context.l10n.receivedIn),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -311,7 +321,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                                 ),
                               ChoiceChip(
                                 showCheckmark: false,
-                                label: const Text('No wallet'),
+                                label: Text(context.l10n.noWallet),
                                 selected: selectedWallet == null,
                                 onSelected: (_) => setState(() {
                                   _walletId = null;
@@ -342,8 +352,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                                             padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
                                             child: Row(
                                               children: [
-                                                const Expanded(
-                                                  child: Text('Paid by', style: TextStyle(fontWeight: FontWeight.w600)),
+                                                Expanded(
+                                                  child: Text(context.l10n.paidBy, style: const TextStyle(fontWeight: FontWeight.w600)),
                                                 ),
                                                 _Payer(
                                                   userId: me.user.id,
@@ -366,8 +376,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                                       ),
                               ),
                               NestSwitchRow(
-                                title: 'Split with partner',
-                                subtitle: 'Shared 50/50 · counts toward who owes whom',
+                                title: context.l10n.splitWithPartner,
+                                subtitle: context.l10n.splitDetail,
                                 value: _split,
                                 onChanged: (v) => setState(() => _split = v),
                               ),
@@ -392,14 +402,14 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                         ? SelectPop(
                             selected: true,
                             scale: 1.2,
-                            child: Icon(AppIcons.check, color: p.onPrimary, semanticLabel: 'Saved'),
+                            child: Icon(AppIcons.check, color: p.onPrimary, semanticLabel: context.l10n.saved),
                           )
                         : _busy
                         ? Semantics(
-                            label: 'Saving',
+                            label: context.l10n.saving,
                             child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onPrimary)),
                           )
-                        : const Text('Save'),
+                        : Text(context.l10n.save),
                   ),
                 ),
               ),
@@ -429,7 +439,7 @@ class _DateChoice extends StatelessWidget {
         ? 1
         : 2;
     return PillTabs(
-      labels: ['Today', 'Yesterday', index == 2 ? shortDate(date) : 'Other day'],
+      labels: [context.l10n.today, context.l10n.yesterday, index == 2 ? shortDate(date) : context.l10n.otherDay],
       index: index,
       onChanged: (i) => switch (i) {
         0 => onChanged(today),

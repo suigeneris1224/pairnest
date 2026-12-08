@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'l10n/l10n.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,6 +24,9 @@ class PairnestApp extends ConsumerWidget {
       themeAnimationDuration: Motion.slow,
       themeAnimationCurve: Motion.curve,
       routerConfig: ref.watch(routerProvider),
+      // English and Filipino; the phone's language picks one.
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: _systemBars(palette.isDark),
         child: _PhoneFrame(child: LockGate(child: child!)),

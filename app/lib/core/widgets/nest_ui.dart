@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../l10n/l10n.dart';
 import 'text_scale.dart';
 
 import 'dart:math' as math;
@@ -471,7 +472,7 @@ class _SpendingDonutState extends State<SpendingDonut> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Text(
-          'No spending yet this month.',
+          context.l10n.noSpendingYet,
           textAlign: TextAlign.center,
           style: TextStyle(color: p.muted),
         ),
@@ -1391,7 +1392,7 @@ class SkeletonList extends StatelessWidget {
     );
 
     return Semantics(
-      label: 'Loading',
+      label: context.l10n.loading,
       child: _Shimmer(
         child: ListView(
           shrinkWrap: true,

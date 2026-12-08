@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../core/analytics.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
@@ -37,6 +40,7 @@ class _ReadyScreenState extends ConsumerState<ReadyScreen> {
     try {
       if (!joined) await ref.read(themeProvider.notifier).select(ref.read(themeProvider).id, share: true);
       ref.read(themeChosenProvider.notifier).set();
+      ref.read(funnelProvider).reached(AnalyticsEvent.onboardingComplete);
     } catch (e) {
       if (mounted) showSnack(context, friendlyError(e));
     } finally {
