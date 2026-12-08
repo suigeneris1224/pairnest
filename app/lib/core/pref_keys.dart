@@ -5,6 +5,7 @@ abstract final class PrefKeys {
   static const themeChosen = 'theme_chosen';
   static const theme = 'theme';
   static const hideAmounts = 'hide_amounts';
+  static const appLock = 'app_lock';
 
   // The signed-in account's; cleared on sign-out so the next one starts fresh.
   static const feedSeenAt = 'feed_seen_at';

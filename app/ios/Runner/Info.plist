@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Pairnest uses Face ID to keep your nest private.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a profile photo that only you and your partner can see.</string>
 	<key>NSCameraUsageDescription</key>

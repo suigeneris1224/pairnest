@@ -21,9 +21,17 @@ class ApiException implements Exception {
 }
 
 /// Talks to the Laravel API (`backend/`), authenticating with a Sanctum token.
+/// Where the session token and an unconfirmed recovery key live.
+/// iOS: Keychain, readable after the first unlock since boot and never
+/// synced or restored to another device. Android: encrypted with a
+/// Keystore key (AES-GCM, the package default since v10).
+const secureStorage = FlutterSecureStorage(
+  iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
+);
+
 class ApiRepository implements PairnestRepository {
   ApiRepository(String baseUrl, {FlutterSecureStorage? storage, this.onSignedOut, @visibleForTesting HttpClientAdapter? adapter})
-    : _storage = storage ?? const FlutterSecureStorage(),
+    : _storage = storage ?? secureStorage,
       _dio = Dio(
         BaseOptions(
           baseUrl: baseUrl.endsWith('/') ? baseUrl : '$baseUrl/',
