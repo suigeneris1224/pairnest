@@ -16,7 +16,7 @@ class Wallet extends Model
     public const PROVIDERS = [
         'gcash', 'maya', 'grabpay', 'shopeepay', 'coins', 'palawanpay', 'lazadawallet', 'diskartech',
         'maribank', 'gotyme', 'tonik', 'uno', 'cimb', 'uniondigital', 'ofbank', 'mayabank', 'komo',
-        'atome', 'billease', 'homecredit', 'ggives',
+        'atome', 'billease', 'homecredit', 'ggives', 'spaylater', 'sloan', 'lazpaylater', 'tiktokpaylater',
         'bpi', 'bdo', 'metrobank', 'unionbank', 'securitybank', 'landbank', 'pnb', 'rcbc', 'chinabank', 'eastwest', 'psbank', 'aub',
         'maybank', 'hsbc', 'dbp', 'bankcom', 'sterling', 'pbcom', 'bdonetwork',
         'cash', 'other',
