@@ -13,7 +13,7 @@ import 'package:pairnest/data/models.dart';
 const serverProviders = [
   'gcash', 'maya', 'grabpay', 'shopeepay', 'coins', 'palawanpay', 'lazadawallet', 'diskartech', //
   'maribank', 'gotyme', 'tonik', 'uno', 'cimb', 'uniondigital', 'ofbank', 'mayabank', 'komo',
-  'atome', 'billease', 'homecredit', 'ggives',
+  'atome', 'billease', 'homecredit', 'ggives', 'spaylater', 'sloan', 'lazpaylater', 'tiktokpaylater',
   'bpi', 'bdo', 'metrobank', 'unionbank', 'securitybank', 'landbank', 'pnb', 'rcbc', 'chinabank', 'eastwest', 'psbank', 'aub',
   'maybank', 'hsbc', 'dbp', 'bankcom', 'sterling', 'pbcom', 'bdonetwork',
   'cash', 'other',
@@ -40,7 +40,7 @@ void main() {
   });
 
   test('pay-later brands start as credit, in their own group', () {
-    for (final key in ['atome', 'billease', 'homecredit', 'ggives']) {
+    for (final key in ['atome', 'billease', 'homecredit', 'ggives', 'spaylater', 'sloan', 'lazpaylater', 'tiktokpaylater']) {
       expect(brandOf(key).group, 'Pay later');
       expect(brandOf(key).kind, 'credit');
     }

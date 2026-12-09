@@ -42,5 +42,9 @@ licensed logo source, or set `showBrandLogos = false` in `lib/core/widgets/walle
 | uno | [UNO Digital Bank](https://apps.apple.com/ph/app/uno-digital-bank/id1622000247) (Unoasia Pte. Ltd) |
 | maribank | site icon, https://www.maribank.ph/ |
 
-Shared icons: `ggives` uses `gcash.png`, `mayabank` uses `maya.png`.
-No logo (initials): `shopeepay`, `lazadawallet` (their app icons are seasonal shopping-app art), `dbp`, `bdonetwork` (no app of their own), `cash`, `other`.
+| shopee | site favicon (96 px, scaled to 128), https://shopee.ph/ (the app icon changes each sale season) |
+| lazada | site favicon (128 px), https://www.lazada.com.ph/favicon.ico |
+| tiktok | apple-touch-icon (400 px, scaled to 128), https://www.tiktok.com/apple-touch-icon.png |
+
+Shared icons: `ggives` uses `gcash.png`, `mayabank` uses `maya.png`, `shopeepay`, `spaylater` and `sloan` use `shopee.png`, `lazadawallet` and `lazpaylater` use `lazada.png`, `tiktokpaylater` uses `tiktok.png`.
+No logo (initials): `dbp`, `bdonetwork` (no app of their own), `cash`, `other`.
